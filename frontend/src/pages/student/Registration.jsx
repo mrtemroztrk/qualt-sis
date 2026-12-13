@@ -1,0 +1,187 @@
+import ActionButton from '../../components/ui/ActionButton.jsx';
+import Loading from '../../components/ui/Loading.jsx';
+import Paged from '../../components/ui/Paged.jsx';
+import SectionCard from '../../components/academic/SectionCard.jsx';
+import TermGate from '../../components/academic/TermGate.jsx';
+import { Badge, Card, DataTable, Empty, ErrorBox, PageHead } from '../../components/ui/basic.jsx';
+import { all, request } from '../../api/client.js';
+import { useAppState } from '../../context/AppStateContext.jsx';
+import { useDialog } from '../../context/DialogContext.jsx';
+import { usePage } from '../../context/PageContext.jsx';
+import useLoad from '../../hooks/useLoad.js';
+import { date, itemNotes } from '../../utils/format.js';
+
+function RegistrationTerm({ termId, termQuery }) {
+  const { terms } = useAppState();
+  const { confirmAction } = useDialog();
+  const { reload } = usePage();
+
+  const state = useLoad(() => Promise.allSettled([
+    request('/api/courses/my-plan/' + termQuery),
+    request('/api/registration/retakes/' + termQuery),
+    all('/api/registration/mine/' + termQuery)
+  ]), [termQuery]);
+
+  return (
+    <Loading state={state}>
+      {results => {
+        const plan = results[0].status === 'fulfilled' ? results[0].value : null;
+        const retakes = results[1].status === 'fulfilled' ? results[1].value : [];
+        const forms = results[2].status === 'fulfilled' ? results[2].value : [];
+        const failures = results.filter(result => result.status === 'rejected');
+
+        const term = terms.find(item => String(item.id) === termId);
+        const now = Date.now();
+        const open =
+          (new Date(term.registration_start) <= now && now < new Date(term.registration_end)) ||
+          (new Date(term.add_drop_start) <= now && now < new Date(term.add_drop_end));
+
+        const form = forms[0];
+
+        const allowed = plan
+          ? new Set([...plan.mandatory_courses, ...plan.elective_options, ...retakes]
+            .map(course => course.id))
+          : new Set();
+
+        return (
+          <>
+            {failures.map((result, index) => <ErrorBox key={index} error={result.reason} />)}
+
+            <p className="notice copy">
+              {`Registration: ${date(term.registration_start)} – ${date(term.registration_end)}\n` +
+                `Add/drop: ${date(term.add_drop_start)} – ${date(term.add_drop_end)}`}
+            </p>
+
+            {!open && <p className="notice">Course registration is currently closed.</p>}
+
+            {plan && (
+              <Card title="Your term plan">
+                <p>{`Year ${plan.class_year} · Choose ${plan.elective_count} elective course(s).`}</p>
+                <DataTable
+                  headers={['Mandatory course', 'Prerequisites']}
+                  rows={plan.mandatory_courses.map(course => [
+                    `${course.code} · ${course.name}`,
+                    course.missing_prerequisites.length
+                      ? 'Complete: ' + course.missing_prerequisites.join(', ')
+                      : 'Met'
+                  ])}
+                />
+                <p className="muted">
+                  {'Offered electives: ' +
+                    (plan.elective_options.map(course => course.code).join(', ') || 'None')}
+                </p>
+              </Card>
+            )}
+
+            {retakes.length > 0 && (
+              <Card title="Retake courses">
+                <DataTable
+                  headers={['Course', 'Requirement']}
+                  rows={retakes.map(course => [
+                    course.code + ' · ' + course.name,
+                    course.required ? 'Required this term' : 'No section currently required'
+                  ])}
+                />
+                <p className="muted">
+                  Retakes do not count toward credit limits. Review any timetable conflicts
+                  with your instructor.
+                </p>
+              </Card>
+            )}
+
+            {form
+              ? (
+                <Card title="Your selection">
+                  <Badge value={form.status} />
+                  <p>
+                    {`${form.counted_credit}/${term.max_credit} counted credits · ` +
+                      `${form.counted_ects}/${term.max_ects} counted ECTS · ` +
+                      `Total: ${form.total_credit} credits / ${form.total_ects} ECTS`}
+                  </p>
+                  {form.advisor_note && <p className="notice">{'Advisor note: ' + form.advisor_note}</p>}
+
+                  <DataTable
+                    headers={['Course', 'Section', 'Notes', '']}
+                    rows={form.items.map(item => [
+                      item.section.course.code,
+                      item.section.number,
+                      itemNotes(item),
+                      <div>
+                        {open && (
+                          <ActionButton onClick={() => confirmAction(
+                            'Remove course?',
+                            `${item.section.course.code} will be removed. ` +
+                              'Changes require a new advisor approval.',
+                            () => request(`/api/registration/items/${item.id}/`, 'DELETE')
+                          )}>
+                            Remove
+                          </ActionButton>
+                        )}
+                      </div>
+                    ])}
+                  />
+
+                  {open && ['DRAFT', 'RETURNED'].includes(form.status) && (
+                    <ActionButton
+                      className="primary"
+                      onClick={() => confirmAction(
+                        'Submit registration?',
+                        'Send this course selection to your advisor for approval.',
+                        () => request(`/api/registration/${form.id}/submit/`, 'POST', {})
+                      )}
+                    >
+                      Submit to advisor
+                    </ActionButton>
+                  )}
+                </Card>
+              )
+              : <Empty>You have not selected any courses for this term.</Empty>}
+
+            {plan && (
+              <Card title="Available sections">
+                <Paged
+                  path={'/api/courses/sections/' + termQuery}
+                  render={section => {
+                    if (!allowed.has(section.course.id)) return null;
+
+                    const alreadyAdded = form?.items.some(
+                      selection => selection.section.course.id === section.course.id
+                    );
+
+                    return (
+                      <SectionCard section={section}>
+                        <ActionButton
+                          className="primary"
+                          disabled={!!alreadyAdded || !open || section.seats_taken >= section.quota}
+                          onClick={() => request('/api/registration/items/', 'POST', {
+                            section: section.id
+                          }).then(reload)}
+                        >
+                          {alreadyAdded ? 'Already selected' : 'Add course'}
+                        </ActionButton>
+                      </SectionCard>
+                    );
+                  }}
+                />
+              </Card>
+            )}
+          </>
+        );
+      }}
+    </Loading>
+  );
+}
+
+export default function Registration() {
+  return (
+    <>
+      <PageHead
+        title="Course registration"
+        subtitle="Build your course selection and send it to your advisor."
+      />
+      <TermGate>
+        {(term, termQuery) => <RegistrationTerm key={term} termId={term} termQuery={termQuery} />}
+      </TermGate>
+    </>
+  );
+}
