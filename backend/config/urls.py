@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/registration/", include("course_registration.urls")),
     path("api/grades/", include("grades.urls")),
     path("api/learning-outcomes/", include("learning_outcomes.urls")),
+    path("api/assistant/", include("assistant.urls")),
     # React build: JS/CSS files, then every other page URL returns index.html
     # so React Router can show the right screen after a page refresh.
     re_path(r"^assets/(?P<path>.+)$", frontend_asset, name="frontend_asset"),

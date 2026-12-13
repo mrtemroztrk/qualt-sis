@@ -20,6 +20,22 @@ services:
       - ../frontend:/frontend
       - /frontend/node_modules
 
+  ollama:
+    image: ollama/ollama
+    container_name: obs-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    # Uses the NVIDIA GPU. Without one, delete this deploy block (CPU is much slower).
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
   web:
     build: .
     container_name: obs-backend
@@ -28,6 +44,7 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       FRONTEND_DIST: /frontend/dist
+      OLLAMA_BASE_URL: http://ollama:11434
     ports:
       - "${WEB_PORT:-8000}:8000"
     volumes:
@@ -38,6 +55,9 @@ services:
         condition: service_started
       frontend:
         condition: service_completed_successfully
+      ollama:
+        condition: service_started
 
 volumes:
   obs_pgdata:
+  ollama_models:

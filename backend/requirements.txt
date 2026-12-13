@@ -3,6 +3,8 @@ Django==6.1.2
 django-cors-headers==4.9.0
 djangorestframework==3.18.3
 djangorestframework_simplejwt==5.5.1
+langchain==1.6.0
+langchain-ollama==1.2.0
 psycopg==3.3.6
 psycopg-binary==3.3.6
 PyJWT==2.15.1

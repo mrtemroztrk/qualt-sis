@@ -65,13 +65,13 @@ function refreshTokens(owner, stamp) {
 
 /**
  * Calls the Django API. Adds the Bearer token, refreshes it once on 401,
- * supports FormData and gives up after 20 seconds.
+ * supports FormData and gives up after `timeout` ms (20 seconds by default).
  */
-export async function request(path, method = 'GET', body, auth = true, retry = true) {
+export async function request(path, method = 'GET', body, auth = true, retry = true, timeout = 20000) {
   const stamp = getEpoch();
   const owner = getSession();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+  const timer = setTimeout(() => controller.abort(), timeout);
 
   try {
     if (auth && !owner) throw new Error('Please sign in again.');
@@ -97,7 +97,7 @@ export async function request(path, method = 'GET', body, auth = true, retry = t
 
     if (response.status === 401 && auth && retry) {
       await refreshTokens(owner, stamp);
-      return request(path, method, body, auth, false);
+      return request(path, method, body, auth, false, timeout);
     }
 
     if (!response.ok) {
