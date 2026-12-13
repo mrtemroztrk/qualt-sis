@@ -1,9 +1,9 @@
 # Local demo and review
 
-The current team interface is the repository-root `index.html`. Django serves it
-at `/`, and it calls `/api/...` on the same origin. A separate static server or
-frontend port is not needed. The older `frontend/index.html` is the original login
-prototype and is not the demo entry point.
+The team interface is the React app in `frontend/`. Docker Compose builds it
+(`frontend` service, output in `frontend/dist`) before `web` starts, and Django
+serves the build at `/` on the same origin as `/api/...`. A separate static server
+or frontend port is not needed.
 
 ## Start
 
@@ -18,8 +18,8 @@ docker compose up -d --build web
 
 Open `http://localhost:8000/`. If that port is occupied, set `WEB_PORT=8010` in
 `.env` before starting and open `http://localhost:8010/`. The API uses the same
-port automatically. Compose mounts the current root interface read-only; local
-Python development can find the file in the repository without the mount.
+port automatically. Compose mounts `frontend/` read-only into `web`; local Python
+development serves `frontend/dist` after `npm run build` in `frontend/`.
 
 For intentional frontend development on a separate origin, define
 `window.QUALT_API_ORIGIN` before the main script and use an origin allowed in the

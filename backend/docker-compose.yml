@@ -11,6 +11,15 @@ services:
     volumes:
       - obs_pgdata:/var/lib/postgresql/data
 
+  frontend:
+    image: node:20-alpine
+    container_name: obs-frontend
+    working_dir: /frontend
+    command: sh -c "npm ci && npm run build"
+    volumes:
+      - ../frontend:/frontend
+      - /frontend/node_modules
+
   web:
     build: .
     container_name: obs-backend
@@ -18,14 +27,17 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: 5432
-      FRONTEND_INDEX_PATH: /frontend/index.html
+      FRONTEND_DIST: /frontend/dist
     ports:
       - "${WEB_PORT:-8000}:8000"
     volumes:
       - .:/app
-      - ../index.html:/frontend/index.html:ro
+      - ../frontend:/frontend:ro
     depends_on:
-      - db
+      db:
+        condition: service_started
+      frontend:
+        condition: service_completed_successfully
 
 volumes:
   obs_pgdata:
