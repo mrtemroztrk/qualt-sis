@@ -14,6 +14,8 @@ from rest_framework.test import APIRequestFactory, force_authenticate
 
 from courses.models import Term
 
+from .app_guide import guide_text
+
 # Keeps one tool answer small enough for the model's context window.
 MAX_TOOL_CHARS = 6000
 
@@ -94,7 +96,17 @@ def build_tools(user):
         params = {"term": term_id} if term_id else {}
         return as_text(call_api(user, "/api/courses/my-sections/", params))
 
+    def get_app_guide(topic: str) -> str:
+        """How the QUALT app works. Call it before answering any how/where/can-I question about the app.
+
+        topic: one of "pages", "account", "registration", "grades", "outcomes",
+        "library", "announcements", "feedback", "management", "not_in_app".
+        The topics contain click-by-click steps with the exact menu and button names.
+        """
+        return guide_text(topic, user.role)
+
     functions = (
+        get_app_guide,
         get_my_profile,
         list_announcements,
         list_terms,

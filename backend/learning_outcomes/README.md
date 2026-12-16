@@ -11,7 +11,7 @@ grade -> grading component --(weight %)--> learning outcome (LO) --(weight %)-->
 | Role | Access |
 | --- | --- |
 | HEAD | LOs of their department's mandatory courses and the LOs' PO links; reads and corrects component links of those courses' sections; lists their department's students and reads their PO profiles |
-| ADMIN | The same for university-wide electives; lists every student and reads their PO profiles |
+| ADMIN | LOs, their PO links and section component links of **every** course (electives and every department's mandatory courses); lists every student and reads their PO profiles |
 | INSTRUCTOR (or a HEAD teaching the section) | Sets which components measure which LOs in sections they teach; sees the section's LO scores |
 | STUDENT | Their own PO profile |
 
@@ -55,9 +55,11 @@ All URLs are under `/api/learning-outcomes/`, keep their trailing slash and need
 
 | Method | Path | Result |
 | --- | --- | --- |
+| GET | `manage/courses/?kind=&department=&search=` | Courses whose LOs the caller manages (HEAD: own mandatory, ADMIN: all), not paginated |
 | GET, POST | `manage/courses/<course id>/` | Course's LOs / create one (`code`, `title`, `description`, `display_order`, `is_active`) |
 | GET, PATCH | `manage/<id>/` | One LO |
 | GET, PUT | `manage/<id>/program-links/` | PO links / replace `{"links": [{"program_outcome": 4, "weight": 100}]}` |
+| GET | `manage/sections/?term=&kind=&department=&search=` | Sections whose component links the caller manages, as catalog course cards, 50 per page |
 | GET | `manage/sections/<id>/matrix/` | Section's LOs and each component's LO weights |
 | PUT | `manage/components/<id>/links/` | Replace `{"links": [{"learning_outcome": 3, "weight": 60}]}` |
 | GET | `teaching/sections/<id>/matrix/` | Same matrix, for the section's instructor |

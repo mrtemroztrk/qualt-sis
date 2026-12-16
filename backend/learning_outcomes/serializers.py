@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from accounts.models import User
+from courses.models import Course
 
 from .models import LearningOutcome, OutcomeLink
 
@@ -11,6 +12,14 @@ class StudentSummarySerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "student_no", "first_name", "last_name", "email", "class_year", "department", "department_name"]
+
+
+class OutcomeCourseSerializer(serializers.ModelSerializer):
+    department_name = serializers.CharField(source="department.name", default=None)
+
+    class Meta:
+        model = Course
+        fields = ["id", "code", "name", "kind", "department", "department_name", "is_active"]
 
 
 class LearningOutcomeSerializer(serializers.ModelSerializer):

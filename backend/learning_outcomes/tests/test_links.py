@@ -80,7 +80,47 @@ class ComponentLinkTests(ScoreWorld, TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(ComponentOutcome.objects.get().weight, 80)
 
+    def test_admin_reads_and_corrects_a_mandatory_sections_links(self):
+        admin = self.client_for(self.admin)
+        self.assertEqual(admin.get(f"{BASE}/manage/sections/{self.section.pk}/matrix/").status_code, 200)
+        response = self.put(self.midterm, [{"learning_outcome": self.lo1.pk, "weight": 50}], client=admin, scope="manage")
+        self.assertEqual(response.status_code, 200, response.data)
+
     def test_other_heads_cannot_correct_links(self):
         other = self.client_for(self.other_head)
         self.assertEqual(other.get(f"{BASE}/manage/sections/{self.section.pk}/matrix/").status_code, 404)
         self.assertEqual(self.put(self.midterm, [], client=other, scope="manage").status_code, 404)
+
+
+class OutcomeSectionListTests(ScoreWorld, TestCase):
+    """The section picker of Section matrices: catalog cards, scoped and filtered."""
+
+    URL = f"{BASE}/manage/sections/"
+
+    def setUp(self):
+        self.build_score_world()
+        ee_course = self.course("EE 201", department=self.ee)
+        self.ee_section = self.section_for(ee_course)
+
+    def section_for(self, course):
+        from courses.models import Section
+        return Section.objects.create(course=course, term=self.term, number=1, instructor=self.advisor, quota=30)
+
+    def codes(self, user, **params):
+        response = self.client_for(user).get(self.URL, {"term": self.term.pk, **params})
+        self.assertEqual(response.status_code, 200, response.data)
+        return {row["course"]["code"] for row in response.data["results"]}
+
+    def test_rows_are_course_cards(self):
+        row = self.client_for(self.head).get(self.URL, {"term": self.term.pk}).data["results"][0]
+        self.assertEqual(row["course"]["code"], self.section.course.code)
+        self.assertIn("first_name", row["instructor"])
+
+    def test_head_sees_their_department_and_admin_every_department(self):
+        self.assertEqual(self.codes(self.head), {self.section.course.code})
+        self.assertEqual(self.codes(self.admin), {self.section.course.code, "EE 201"})
+        self.assertEqual(self.codes(self.admin, department=self.ee.pk), {"EE 201"})
+        self.assertEqual(self.codes(self.admin, kind="ELECTIVE"), set())
+
+    def test_instructors_cannot_list(self):
+        self.assertEqual(self.client_for(self.advisor).get(self.URL).status_code, 403)
