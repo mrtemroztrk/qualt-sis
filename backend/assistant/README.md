@@ -52,6 +52,24 @@ Settings (`.env`): `ASSISTANT_MODEL` (default `qwen3:8b`) and `OLLAMA_BASE_URL`
 The `ollama` service uses the NVIDIA GPU. On a machine without one, delete its
 `deploy:` block in `docker-compose.yml`; the model then runs on the CPU, much slower.
 
+## Guided tours
+
+For some how-to questions the bot also offers a "Show me step by step" button. The tour
+then highlights one element at a time and moves on when the user clicks it.
+
+- `tours.py`: tour ids, the roles that may take each one and the description the model reads.
+- `agent.pick_tour()`: a separate small call next to the answer. A JSON schema limits the model's
+  output to `wants_steps` (true/false) and one of the user's tour ids or "none", so it cannot skip
+  the choice or invent a tour. The API returns the result as `tour`. (An optional tool for this
+  was tried first; the 8B model rarely called it.)
+- `frontend/src/tours/tours.js`: the steps. Each step points at an element marked
+  `data-tour="..."` and moves on with `click`, `next` (Next button) or `dialog` (when the
+  dialog it opened closes). A test checks that both files list the same tours and roles.
+- `frontend/src/tours/TourContext.jsx`: draws the highlight and the explanation box.
+
+To add a tour: mark the elements with `data-tour`, add the steps to `tours.js`, add the id,
+roles and description to `tours.py`, and add a question for it to `evals/questions.json`.
+
 ## Testing the answers
 
 `evals/questions.json` holds 22 test questions: app how-tos, the user's own data, off-topic

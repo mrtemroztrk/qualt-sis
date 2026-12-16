@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
 from assistant import agent
-from assistant.evaluation import DATASET_NAME, judge, judge_model, load_questions
+from assistant.evaluation import DATASET_NAME, judge, judge_model, load_questions, tour_problem
 
 
 class Command(BaseCommand):
@@ -10,7 +10,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--user", required=True, help="Email of the account to ask as (e.g. a demo student).")
-        parser.add_argument("--category", help="Only this category: app, data, off_topic, false_premise, action.")
+        parser.add_argument("--category", help="Only this category: app, data, off_topic, false_premise, action, tour.")
         parser.add_argument(
             "--langsmith", action="store_true",
             help="Run as a LangSmith experiment (needs LANGSMITH_API_KEY) to compare runs in the web UI.",
@@ -22,7 +22,8 @@ class Command(BaseCommand):
         except get_user_model().DoesNotExist:
             raise CommandError(f"No account with email {options['user']}.")
 
-        questions = load_questions()
+        # Questions marked with "roles" are asked only to those roles.
+        questions = load_questions(user.role)
         if options["category"]:
             questions = [q for q in questions if q["category"] == options["category"]]
         if not questions:
@@ -37,12 +38,17 @@ class Command(BaseCommand):
         model = judge_model()
         passed = 0
         for number, item in enumerate(questions, 1):
-            answer = agent.run_agent(user, item["question"])
-            ok, reason = judge(item["question"], item["expected"], answer, model)
+            result = agent.run_agent(user, item["question"])
+            ok, reason = judge(item["question"], item["expected"], result["reply"], model)
+            problem = tour_problem(item, result["tour"])
+            if problem:
+                ok, reason = False, f"{problem}. {reason}"
             passed += ok
             style = self.style.SUCCESS if ok else self.style.ERROR
             self.stdout.write(style(f"\n[{number}] {'PASS' if ok else 'FAIL'} ({item['category']}) {item['question']}"))
-            self.stdout.write(f"    Answer: {answer}")
+            self.stdout.write(f"    Answer: {result['reply']}")
+            if result["tour"]:
+                self.stdout.write(f"    Tour:   {result['tour']}")
             self.stdout.write(f"    Judge:  {reason}")
         self.stdout.write(self.style.MIGRATE_HEADING(f"\nScore: {passed}/{len(questions)}"))
 
@@ -56,7 +62,7 @@ class Command(BaseCommand):
             client.create_examples(dataset_id=dataset.id, examples=[
                 {
                     "inputs": {"question": q["question"]},
-                    "outputs": {"expected": q["expected"]},
+                    "outputs": {"expected": q["expected"], **({"tour": q["tour"]} if "tour" in q else {})},
                     "metadata": {"category": q["category"]},
                 }
                 for q in load_questions()
@@ -65,10 +71,14 @@ class Command(BaseCommand):
         model = judge_model()
 
         def target(inputs):
-            return {"answer": agent.run_agent(user, inputs["question"])}
+            result = agent.run_agent(user, inputs["question"])
+            return {"answer": result["reply"], "tour": result["tour"]}
 
         def correct(inputs, outputs, reference_outputs):
             ok, reason = judge(inputs["question"], reference_outputs["expected"], outputs["answer"], model)
+            problem = tour_problem(reference_outputs, outputs["tour"])
+            if problem:
+                ok, reason = False, f"{problem}. {reason}"
             return {"key": "correct", "score": int(ok), "comment": reason}
 
         wanted = {q["question"] for q in questions}

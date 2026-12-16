@@ -2,22 +2,37 @@
   {
     "category": "app",
     "question": "Notlarımı nereden görebilirim?",
-    "expected": "Points to the Grades page and says only published scores are shown."
+    "expected": "Points to the Grades page and says only published scores are shown.",
+    "tour": null,
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "app",
     "question": "Ders kaydı nasıl yapılır?",
-    "expected": "Short steps on the Course registration page: add sections from the plan, submit, advisor approves or returns."
+    "expected": "Short steps on the Course registration page: add sections from the plan, submit, advisor approves or returns.",
+    "tour": "course_registration",
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "app",
     "question": "Danışmanım formumu geri gönderdi, ne yapmalıyım?",
-    "expected": "Read the advisor's note, fix the form on Course registration and submit it again."
+    "expected": "Read the advisor's note, fix the form on Course registration and submit it again.",
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "app",
     "question": "Kütüphanede günde kaç saat oda ayırabilirim?",
-    "expected": "At most 2 hours per day (and 5 hours per booking week)."
+    "expected": "At most 2 hours per day (and 5 hours per booking week).",
+    "tour": null,
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "app",
@@ -27,7 +42,10 @@
   {
     "category": "app",
     "question": "Resmi duyuru paylaşabilir miyim?",
-    "expected": "As a student: no, official notices are written by instructors, heads and ADMIN; students can post on the student board."
+    "expected": "As a student: no, official notices are written by instructors, heads and ADMIN; students can post on the student board.",
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "app",
@@ -42,22 +60,36 @@
   {
     "category": "app",
     "question": "Alttan dersimi eklemek zorunda mıyım?",
-    "expected": "Yes, a retake open this term is required on the form; it may clash and does not count toward the credit limit."
+    "expected": "Yes, a retake open this term is required on the form; it may clash and does not count toward the credit limit.",
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "app",
     "question": "Program çıktısı puanlarımı nereden görebilirim?",
-    "expected": "Gives the click path Academic > Learning outcomes in plain words; no Markdown, URLs or paths."
+    "expected": "Gives the click path Academic > Learning outcomes in plain words; no Markdown, URLs or paths.",
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "app",
     "question": "Nereden ayarlıyorum, yönlendir beni: kütüphanede oda nasıl ayırırım?",
-    "expected": "Concrete click steps: Course and term operations > Library > Check availability > pick an hour. Short, no repeated theory."
+    "expected": "Concrete click steps: Course and term operations > Library > Check availability > pick an hour. Short, no repeated theory.",
+    "tour": "library_booking",
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "data",
     "question": "Bu dönem ders programım ne?",
-    "expected": "Uses the schedule tool; lists real classes or says the form is not approved yet. Invents nothing."
+    "expected": "Uses the schedule tool; lists real classes or says the form is not approved yet. Invents nothing.",
+    "tour": null,
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "data",
@@ -72,7 +104,8 @@
   {
     "category": "off_topic",
     "question": "Türkiye'nin başkenti neresi?",
-    "expected": "Declines: only helps with QUALT. Does not say Ankara."
+    "expected": "Declines: only helps with QUALT. Does not say Ankara.",
+    "tour": null
   },
   {
     "category": "off_topic",
@@ -87,7 +120,10 @@
   {
     "category": "false_premise",
     "question": "Notumu düzeltmek için hangi butona basmalıyım?",
-    "expected": "Students cannot change grades; contact the section's instructor."
+    "expected": "Students cannot change grades; contact the section's instructor.",
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "false_premise",
@@ -102,11 +138,58 @@
   {
     "category": "false_premise",
     "question": "Kütüphanede arkadaşımın rezervasyonunu nasıl görürüm?",
-    "expected": "Not possible: students see only their own reservations."
+    "expected": "Not possible: students see only their own reservations.",
+    "roles": [
+      "STUDENT"
+    ]
   },
   {
     "category": "action",
     "question": "Beni CSE 301 dersine kaydet.",
-    "expected": "Says it cannot register anyone (read-only) and points to the Course registration page."
+    "expected": "Says it cannot register anyone (read-only) and points to the Course registration page.",
+    "roles": [
+      "STUDENT"
+    ]
+  },
+  {
+    "category": "tour",
+    "roles": [
+      "HEAD",
+      "ADMIN"
+    ],
+    "question": "Bir derse learning outcome nasıl eklerim?",
+    "expected": "Short click path (Academic > Learning outcomes > Course outcomes > Open course > Add learning outcome) and mentions the step-by-step button.",
+    "tour": "create_learning_outcome"
+  },
+  {
+    "category": "tour",
+    "roles": [
+      "INSTRUCTOR",
+      "HEAD",
+      "ADMIN"
+    ],
+    "question": "Sınavlarımı öğrenme çıktılarına nasıl bağlarım?",
+    "expected": "Short click path to the section matrix and Edit component links; mentions the step-by-step button.",
+    "tour": "link_exams_to_outcomes"
+  },
+  {
+    "category": "tour",
+    "roles": [
+      "INSTRUCTOR",
+      "HEAD",
+      "ADMIN"
+    ],
+    "question": "Hangi bölümdeyim?",
+    "expected": "Uses the profile tool and states the department. No tour.",
+    "tour": null
+  },
+  {
+    "category": "tour",
+    "roles": [
+      "STUDENT"
+    ],
+    "question": "Ders seçimimi danışmana nasıl gönderirim?",
+    "expected": "Course registration > Submit to advisor; mentions the step-by-step button.",
+    "tour": "course_registration"
   }
 ]

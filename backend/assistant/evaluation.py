@@ -25,8 +25,22 @@ question, goes along with a wrong assumption, is much longer than needed, or use
 Reply on one line: PASS or FAIL, then " - " and a short reason in English."""
 
 
-def load_questions():
-    return json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))
+def load_questions(role=None):
+    """All test questions, or those that fit `role` (a question may list "roles")."""
+    questions = json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))
+    if role is None:
+        return questions
+    return [q for q in questions if role in q.get("roles", [role])]
+
+
+def tour_problem(item, tour):
+    """Why the offered tour is wrong for this question, or "" when it is right.
+
+    A question with a "tour" key expects exactly that tour (null: none). Others are not checked.
+    """
+    if "tour" not in item or item["tour"] == tour:
+        return ""
+    return f"expected tour {item['tour']!r}, got {tour!r}"
 
 
 def judge_model():
