@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import AssistantWidget from '../assistant/AssistantWidget.jsx';
 import { ErrorBox } from '../ui/basic.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { usePage } from '../../context/PageContext.jsx';
@@ -71,6 +72,8 @@ export default function Layout() {
           <Outlet />
         </div>
       </main>
+
+      <AssistantWidget />
     </div>
   );
 }

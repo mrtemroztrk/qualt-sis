@@ -7,6 +7,7 @@ import { Badge, Card, DataTable, Empty } from '../../components/ui/basic.jsx';
 import { F, check, choice, num } from '../../components/forms/fields.js';
 import { all, request } from '../../api/client.js';
 import { useRemembered } from '../../context/AppStateContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
 import useLoad from '../../hooks/useLoad.js';
 import { gradeStudentName } from '../../utils/format.js';
@@ -20,9 +21,13 @@ const learningOutcomeFields = () => [
 ];
 
 /** Weighted links from a course learning outcome to program outcomes. */
-async function editProgramLinks(editor, outcome) {
+async function editProgramLinks(editor, outcome, course) {
+  // A mandatory course links only to its own department's outcomes.
+  const departmentQuery = course?.kind === 'MANDATORY' && course.department
+    ? '?department=' + course.department
+    : '';
   const [programs, links] = await Promise.all([
-    all('/api/program-outcomes/'),
+    all('/api/program-outcomes/' + departmentQuery),
     request(`/api/learning-outcomes/manage/${outcome.id}/program-links/`)
   ]);
 
@@ -49,7 +54,7 @@ async function editProgramLinks(editor, outcome) {
   );
 }
 
-function CourseOutcomes({ courseId, refresh, version }) {
+function CourseOutcomes({ course, courseId, refresh, version }) {
   const { editor } = useDialog();
   const state = useLoad(() => all(`/api/learning-outcomes/manage/courses/${courseId}/`), [courseId, version]);
 
@@ -83,7 +88,7 @@ function CourseOutcomes({ courseId, refresh, version }) {
               )}>
                 Edit
               </ActionButton>
-              <ActionButton onClick={() => editProgramLinks(editor, outcome)}>
+              <ActionButton onClick={() => editProgramLinks(editor, outcome, course)}>
                 Program outcome links
               </ActionButton>
             </Card>
@@ -94,23 +99,84 @@ function CourseOutcomes({ courseId, refresh, version }) {
   );
 }
 
+/** "kind=...&department=..." for the filter values ('' when nothing is filtered). */
+export function courseFilterQuery(kind, department) {
+  const params = new URLSearchParams();
+  if (kind && kind !== 'ALL') params.set('kind', kind);
+  if (department) params.set('department', department);
+  return params.toString();
+}
+
+const KIND_FILTERS = [['ALL', 'All courses'], ['MANDATORY', 'Mandatory'], ['ELECTIVE', 'Elective']];
+
+const courseLabel = course =>
+  `${course.code} - ${course.name}` + (course.is_active ? '' : ' (inactive)');
+
+/** ADMIN only: narrow courses (or their sections) by type and department. */
+export function CourseFilters({ kind, setKind, department, setDepartment }) {
+  const state = useLoad(() => all('/api/departments/'), []);
+  const departments = state.data || [];
+
+  return (
+    <div className="toolbar">
+      <Field
+        field={choice('kind', 'Course type', KIND_FILTERS, { required: false })}
+        value={kind}
+        onChange={value => {
+          setKind(value || 'ALL');
+          if (value === 'ELECTIVE') setDepartment('');
+        }}
+      />
+      <Field
+        field={choice('department', 'Department', [
+          ['ALL', 'All departments'],
+          ...departments.map(row => [row.id, `${row.code} · ${row.name}`])
+        ], { required: false })}
+        value={department || 'ALL'}
+        onChange={value => setDepartment(value === 'ALL' ? '' : value)}
+        disabled={kind === 'ELECTIVE'}
+      />
+    </div>
+  );
+}
+
 /** HEAD/ADMIN: pick a course and manage its learning outcomes. */
 export function CourseManager() {
+  const { is } = useAuth();
+  const isAdmin = is('ADMIN');
   const [courseId, setCourseId] = useRemembered('learningCourseId', '');
   const [choiceValue, setChoiceValue] = useState(null);
+  const [kind, setKind] = useRemembered('learningCourseKind', 'ALL');
+  const [department, setDepartment] = useRemembered('learningCourseDepartment', '');
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion(value => value + 1);
 
-  const state = useLoad(() => all('/api/courses/manage/courses/'), [version]);
+  const query = courseFilterQuery(kind, department);
+
+  const state = useLoad(
+    () => all('/api/learning-outcomes/manage/courses/' + (query ? '?' + query : '')),
+    [query, version]
+  );
 
   return (
     <>
       <h2>Course learning outcomes</h2>
+      {isAdmin && (
+        <CourseFilters
+          kind={kind}
+          department={department}
+          setKind={value => { setChoiceValue(null); setKind(value); }}
+          setDepartment={value => { setChoiceValue(null); setDepartment(value); }}
+        />
+      )}
       <Loading state={state} retry={refresh}>
         {courses => {
-          if (!courses.length) return <Empty>No manageable courses are available.</Empty>;
+          if (!courses.length) {
+            return <Empty>{isAdmin ? 'No courses match these filters.' : 'No manageable courses are available.'}</Empty>;
+          }
 
-          const active = courseId || String(courses[0].id);
+          // Keep the chosen course while it is in the list, else open the first one.
+          const course = courses.find(row => String(row.id) === String(courseId)) || courses[0];
 
           return (
             <>
@@ -118,23 +184,26 @@ export function CourseManager() {
                 className="toolbar"
                 onSubmit={event => {
                   event.preventDefault();
-                  setCourseId(choiceValue ?? active);
+                  setCourseId(choiceValue ?? String(course.id));
+                  setChoiceValue(null);
                   refresh();
                 }}
               >
                 <Field
-                  field={choice('course', 'Course', courses.map(course => [
-                    course.id,
-                    `${course.code} - ${course.name}`
-                  ]))}
-                  value={choiceValue ?? active}
+                  field={choice('course', 'Course', courses.map(row => [row.id, courseLabel(row)]))}
+                  value={choiceValue ?? String(course.id)}
                   onChange={setChoiceValue}
                 />
                 <button className="primary" type="submit">Open course</button>
               </form>
+              <p className="muted">
+                {course.kind === 'ELECTIVE'
+                  ? 'Elective · may link to any department\'s program outcomes'
+                  : `Mandatory · ${course.department_name || 'No department'}`}
+              </p>
 
               <div>
-                <CourseOutcomes courseId={active} refresh={refresh} version={version} />
+                <CourseOutcomes course={course} courseId={course.id} refresh={refresh} version={version} />
               </div>
             </>
           );

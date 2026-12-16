@@ -124,6 +124,10 @@ class SectionManageSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         if data.get("seats_taken") is None:
             data["seats_taken"] = instance.registration_items.count()
+        # `course` and `instructor` stay ids for the edit forms; these are for display
+        # (same shape as the catalog's course card).
+        data["course_detail"] = CourseSummarySerializer(instance.course).data
+        data["instructor_detail"] = PersonSerializer(instance.instructor).data if instance.instructor else None
         return data
 
 

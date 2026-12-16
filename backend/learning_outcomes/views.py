@@ -6,7 +6,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsHeadOrAdmin, IsStudent
-from courses.access import manageable_courses
+from courses.models import Course
+from courses.serializers import SectionCatalogSerializer
+from courses.views import sections_with_details
 from courses.pagination import CoursePagination
 from courses.permissions import IsCourseManager, IsTeachingStaff
 from grades.access import teaching_sections
@@ -14,17 +16,66 @@ from grades.services import graded_students
 
 from . import scoring, services
 from .access import (
-    manageable_components, manageable_outcomes, manageable_sections, taught_components, visible_students,
+    manageable_components, manageable_outcomes, manageable_sections, outcome_courses, taught_components,
+    visible_students,
 )
 from .models import ComponentOutcome, LearningOutcome
 from .serializers import (
-    ComponentLinkSetSerializer, LearningOutcomeSerializer, ProgramLinkSerializer, ProgramLinkSetSerializer,
+    ComponentLinkSetSerializer, LearningOutcomeSerializer, OutcomeCourseSerializer, ProgramLinkSerializer, ProgramLinkSetSerializer,
     StudentSummarySerializer,
 )
 
 
-# Manage: HEAD (department's mandatory courses) and ADMIN (electives) define each
+# Manage: HEAD (department's mandatory courses) and ADMIN (every course) define each
 # course's learning outcomes and their program outcome links.
+
+class OutcomeCourseListView(generics.ListAPIView):
+    """Courses whose learning outcomes the caller manages, to pick one.
+
+    ?kind=MANDATORY|ELECTIVE, ?department=<id> and ?search= (code or name) narrow the list.
+    """
+
+    permission_classes = [IsCourseManager]
+    serializer_class = OutcomeCourseSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        courses = outcome_courses(self.request.user).select_related("department").order_by("code", "id")
+        return _filter_courses(courses, self.request.query_params)
+
+
+def _filter_courses(queryset, params, prefix=""):
+    """?kind=MANDATORY|ELECTIVE, ?department=<id> and ?search= (course code or name)."""
+    kind = params.get("kind", "").upper()
+    if kind:
+        kind = serializers.ChoiceField(choices=Course.Kind.choices).run_validation(kind)
+        queryset = queryset.filter(**{f"{prefix}kind": kind})
+    if params.get("department"):
+        department_id = serializers.IntegerField(min_value=1).run_validation(params["department"])
+        queryset = queryset.filter(**{f"{prefix}department_id": department_id})
+    text = params.get("search", "").strip()
+    if text:
+        queryset = queryset.filter(Q(**{f"{prefix}code__icontains": text}) | Q(**{f"{prefix}name__icontains": text}))
+    return queryset
+
+
+class OutcomeSectionListView(generics.ListAPIView):
+    """Sections whose component links the caller manages, as catalog course cards.
+
+    ?term=<id>, plus the course filters ?kind=, ?department= and ?search=.
+    """
+
+    permission_classes = [IsCourseManager]
+    serializer_class = SectionCatalogSerializer
+    pagination_class = CoursePagination
+
+    def get_queryset(self):
+        params = self.request.query_params
+        sections = sections_with_details().filter(pk__in=manageable_sections(self.request.user).values("pk"))
+        if params.get("term"):
+            sections = sections.filter(term_id=serializers.IntegerField(min_value=1).run_validation(params["term"]))
+        return _filter_courses(sections, params, prefix="course__")
+
 
 class CourseOutcomeListView(generics.ListCreateAPIView):
     permission_classes = [IsCourseManager]
@@ -33,7 +84,7 @@ class CourseOutcomeListView(generics.ListCreateAPIView):
 
     def get_course(self):
         if not hasattr(self, "_course"):
-            self._course = get_object_or_404(manageable_courses(self.request.user), pk=self.kwargs["course_pk"])
+            self._course = get_object_or_404(outcome_courses(self.request.user), pk=self.kwargs["course_pk"])
         return self._course
 
     def get_queryset(self):

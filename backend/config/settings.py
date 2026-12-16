@@ -22,6 +22,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BASE_DIR.parent / "frontend" / "dist"))
 FRONTEND_INDEX_PATH = Path(os.getenv("FRONTEND_INDEX_PATH", FRONTEND_DIST / "index.html"))
 
+# AI assistant: a Qwen model served by Ollama (see assistant/README.md).
+ASSISTANT_MODEL = os.getenv("ASSISTANT_MODEL", "qwen3:8b")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
@@ -57,6 +61,7 @@ INSTALLED_APPS = [
     'course_registration',
     'grades',
     'learning_outcomes',
+    'assistant',
 ]
 
 MIDDLEWARE = [

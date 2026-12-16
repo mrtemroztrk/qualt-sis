@@ -43,6 +43,15 @@ class LearningOutcomeManageTests(OutcomeWorld, TestCase):
         }, format="json")
         self.assertEqual(response.status_code, 201, response.data)
 
+    def test_admin_manages_every_departments_mandatory_outcomes(self):
+        ee_course = self.course("EE 201", department=self.ee)
+        admin = self.client_for(self.admin)
+        response = admin.post(f"{BASE}/courses/{ee_course.pk}/", {
+            "code": "LO1", "title": "Circuits", "description": "Analyses circuits.",
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(admin.patch(f"{BASE}/{self.lo1.pk}/", {"title": "Agile"}, format="json").status_code, 200)
+
     def test_instructors_and_students_cannot_manage(self):
         for user in (self.advisor, self.student):
             with self.subTest(user=user.email):
@@ -118,6 +127,48 @@ class ProgramLinkTests(OutcomeWorld, TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(lo.program_links.count(), 2)
 
+    def test_admin_links_a_mandatory_outcome_only_to_its_departments_outcomes(self):
+        admin = self.client_for(self.admin)
+        self.assertEqual(self.put([{"program_outcome": self.ee_po1.pk, "weight": 50}], client=admin).status_code, 400)
+        self.assertEqual(self.put([{"program_outcome": self.po1.pk, "weight": 50}], client=admin).status_code, 200)
+
     def test_other_heads_cannot_link(self):
         response = self.put([{"program_outcome": self.po1.pk, "weight": 100}], client=self.client_for(self.other_head))
         self.assertEqual(response.status_code, 404)
+
+
+class OutcomeCourseListTests(OutcomeWorld, TestCase):
+    """The course picker: HEAD sees their mandatory courses, ADMIN every course, with filters."""
+
+    def setUp(self):
+        self.build_outcome_world()
+        self.ee_course = self.course("EE 201", department=self.ee)
+        self.elective_course = self.elective("UNI 101")
+
+    def codes(self, user, **params):
+        response = self.client_for(user).get(f"{BASE}/courses/", params)
+        self.assertEqual(response.status_code, 200, response.data)
+        return {row["code"] for row in response.data}
+
+    def test_head_sees_only_their_departments_mandatory_courses(self):
+        codes = self.codes(self.head)
+        self.assertIn("CSE 301", codes)
+        self.assertNotIn("EE 201", codes)
+        self.assertNotIn("UNI 101", codes)
+
+    def test_admin_sees_every_course_and_filters_it(self):
+        self.assertTrue({"CSE 301", "EE 201", "UNI 101"} <= self.codes(self.admin))
+        self.assertEqual(self.codes(self.admin, kind="ELECTIVE"), {"UNI 101"})
+        self.assertEqual(self.codes(self.admin, kind="mandatory", department=self.ee.pk), {"EE 201"})
+        self.assertEqual(self.codes(self.admin, search="uni"), {"UNI 101"})
+
+    def test_rows_carry_the_department(self):
+        row = self.client_for(self.admin).get(f"{BASE}/courses/", {"department": self.ee.pk}).data[0]
+        self.assertEqual((row["kind"], row["department"]), ("MANDATORY", self.ee.pk))
+        self.assertEqual(row["department_name"], self.ee.name)
+
+    def test_bad_filters_and_other_roles_are_rejected(self):
+        self.assertEqual(self.client_for(self.admin).get(f"{BASE}/courses/", {"kind": "X"}).status_code, 400)
+        for user in (self.advisor, self.student):
+            with self.subTest(user=user.email):
+                self.assertEqual(self.client_for(user).get(f"{BASE}/courses/").status_code, 403)

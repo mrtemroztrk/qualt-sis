@@ -97,6 +97,12 @@ class HeadSectionTests(CourseWorld, TestCase):
         students = self.client.get(f"{url}students/").data["results"]
         self.assertEqual([row["student_no"] for row in students], ["1001", "1002"])
 
+    def test_section_list_includes_course_and_instructor_details(self):
+        row = self.client.get(SECTIONS, {"term": self.term.pk}).data["results"][0]
+        self.assertEqual(row["course"], row["course_detail"]["id"])
+        self.assertEqual(row["course_detail"]["code"], self.section.course.code)
+        self.assertEqual(row["instructor_detail"]["id"], self.section.instructor_id)
+
     def test_unused_section_can_be_deleted(self):
         self.assertEqual(self.client.delete(f"{SECTIONS}{self.section.pk}/").status_code, 204)
 
