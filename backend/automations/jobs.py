@@ -22,9 +22,11 @@ def academic():
     from .health import check_departments
     from .monitoring import monitor
     from .reports import refresh_reports
+    from .revision import remind
     monitor()
     refresh_reports()
     check_departments()
+    remind()
 
 
 app.conf.beat_schedule = {

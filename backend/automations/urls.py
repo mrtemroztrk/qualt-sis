@@ -1,5 +1,5 @@
 from django.urls import path
-from . import advising, calendar_export, exams, views
+from . import advising, calendar_export, exams, revision, views
 
 app_name = "automations"
 urlpatterns = [
@@ -15,6 +15,7 @@ urlpatterns = [
     path("calendar/", exams.calendar),
     path("calendar/download/", calendar_export.download),
     path("advising/", advising.tracker),
+    path("revision/", revision.plan),
     path("waitlist/", views.queue),
     path("waitlist/<int:pk>/", views.offer),
 ]

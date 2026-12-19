@@ -8,6 +8,7 @@ import Sections from './Sections.jsx';
 import Policies from './Policies.jsx';
 import ExamCalendar from './ExamCalendar.jsx';
 import Advising from './Advising.jsx';
+import Revision from './Revision.jsx';
 import './automations.css';
 
 export default function Automations() {
@@ -18,8 +19,11 @@ export default function Automations() {
     ['progress', is('STUDENT') ? 'My progress' : 'Student progress'],
     ['sections', is('STUDENT') ? 'Weeks and exams' : 'Section reports'],
   ];
-  if (!is('ADMIN')) tabs.push(['calendar', 'Exam calendar']);
-  if (!is('ADMIN')) tabs.push(['advising', is('STUDENT') ? 'Registration status' : 'Pending reviews']);
+  if (!is('ADMIN')) {
+    tabs.push(['calendar', 'Exam calendar']);
+    tabs.push(['revision', is('STUDENT') ? 'Revision plan' : 'Class revision']);
+    tabs.push(['advising', is('STUDENT') ? 'Registration status' : 'Pending reviews']);
+  }
   if (is('STUDENT')) tabs.push(['queue', 'Waitlist']);
   if (is('HEAD', 'ADMIN')) tabs.push(['policies', 'Department checks']);
   return (
@@ -31,6 +35,7 @@ export default function Automations() {
       {tab === 'sections' && <Sections />}
       {tab === 'calendar' && <ExamCalendar />}
       {tab === 'advising' && <Advising />}
+      {tab === 'revision' && <Revision />}
       {tab === 'queue' && <Waitlist />}
       {tab === 'policies' && <Policies />}
     </div>
