@@ -1,0 +1,56 @@
+# Local walkthrough only. Independent of the development database and mail server.
+name: qualt-tour
+
+x-app: &app
+  image: qualt-automations:local
+  restart: unless-stopped
+  volumes:
+    - .:/app:ro
+    - ../frontend:/frontend:ro
+  environment:
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_NAME: qualt_tour
+    DB_USER: qualt
+    DB_PASSWORD: local-demo
+    EMAIL_HOST: ""
+    TOUR_DEMO: "1"
+    CELERY_BROKER_URL: redis://redis:6379/0
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qualt_tour
+      POSTGRES_USER: qualt
+      POSTGRES_PASSWORD: local-demo
+    volumes:
+      - tour_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qualt -d qualt_tour"]
+      interval: 2s
+      retries: 20
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+  web:
+    <<: *app
+    build: .
+    ports:
+      - "127.0.0.1:5180:8000"
+    command: python manage.py runserver 0.0.0.0:8000 --noreload
+  worker:
+    <<: *app
+    command: celery -A automations.jobs:app worker -l INFO --concurrency=1
+  scheduler:
+    <<: *app
+    command: celery -A automations.jobs:app beat -l INFO --schedule=/tmp/qualt-beat
+
+volumes:
+  tour_data:
