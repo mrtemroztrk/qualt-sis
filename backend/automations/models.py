@@ -47,6 +47,8 @@ class Report(models.Model):
 class Exam(models.Model):
     component = models.OneToOneField("grades.GradingComponent", on_delete=models.CASCADE)
     starts_at = models.DateTimeField()
+    minutes = models.PositiveSmallIntegerField(default=60)
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class Week(models.Model):

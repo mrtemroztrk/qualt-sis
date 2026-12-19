@@ -1,28 +1,11 @@
 import { useState } from 'react';
-import { request } from '../../api/client.js';
 import Loading from '../../components/ui/Loading.jsx';
-import { Card, DataTable, Empty, Row } from '../../components/ui/basic.jsx';
-import { date } from '../../utils/format.js';
-import { base, Run, useResource } from './shared.jsx';
+import { Card, DataTable, Empty } from '../../components/ui/basic.jsx';
+import { useResource } from './shared.jsx';
 import Report from './Report.jsx';
 import Syllabus from './Syllabus.jsx';
 
-function Schedule({ part, teaches, refresh }) {
-  const [when, setWhen] = useState('');
-  async function save(clear) {
-    await request(base + 'exams/' + part.id + '/', clear ? 'DELETE' : 'PUT',
-      clear ? undefined : { starts_at: new Date(when).toISOString() });
-    refresh();
-  }
-  return <div className="auto-line">
-    <strong>{part.name}</strong> · {part.starts_at ? date(part.starts_at) : 'Unscheduled'}
-    {teaches && <Row>
-      <input type="datetime-local" aria-label={part.name + ' date and time'} value={when} onChange={e => setWhen(e.target.value)} />
-      <Run disabled={!when} action={() => save(false)}>Set date</Run>
-      {part.starts_at && <Run action={() => save(true)}>Clear</Run>}
-    </Row>}
-  </div>;
-}
+import ExamSchedule from './ExamSchedule.jsx';
 
 function Details({ id }) {
   const path = 'sections/' + id + '/';
@@ -32,7 +15,7 @@ function Details({ id }) {
     {data.report && <Syllabus path={path} manages={data.manages} teaches={data.teaches} refresh={refresh} />}
     <Card title="Assessment dates">
       <small>Times use your local time zone. Reminders arrive within 24 hours of the assessment.</small>
-      {data.exams.map(part => <Schedule key={part.id} part={part} teaches={data.teaches} refresh={refresh} />)}
+      {data.exams.map(part => <ExamSchedule key={part.id} part={part} teaches={data.teaches} refresh={refresh} />)}
       {!data.exams.length && <Empty>No assessment dates available.</Empty>}
     </Card>
     <Card title="Weekly plan">

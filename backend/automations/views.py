@@ -5,20 +5,19 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from accounts.permissions import IsHeadOrAdmin, IsStudent
 from course_registration.services import add_section
 from courses.models import Section
 from departments.models import Department
-from grades.models import GradingComponent
 from grades.services import student_section_ids
 from . import syllabus, waitlist
 from .access import manages_outcomes, staff_sections, teaches
 from .exports import export
 from .health import gaps
-from .models import Exam, Notification, Policy, Progress, WaitEntry, Week
+from .models import Notification, Policy, Progress, WaitEntry, Week
 from .monitoring import visible_progress
 from .reports import generate
 
@@ -104,7 +103,8 @@ def detail(request, pk):
         parts = parts.filter(exam__isnull=False)
     data = {
         "weeks": list(Week.objects.filter(section=section).values("number", "topic")),
-        "exams": [{"id": c.pk, "name": c.name, "starts_at": c.exam.starts_at if hasattr(c, "exam") else None}
+        "exams": [{"id": c.pk, "name": c.name, "starts_at": c.exam.starts_at if hasattr(c, "exam") else None,
+                   "minutes": c.exam.minutes if hasattr(c, "exam") else 60}
                   for c in parts],
         "teaches": teaches(user, section), "manages": manages_outcomes(user, section),
     }
@@ -130,21 +130,6 @@ def preview(request, pk):
 @api_view(["POST"])
 def confirm(request, pk):
     return Response(syllabus.apply(request.user, pk, request.data))
-
-
-@api_view(["PUT", "DELETE"])
-def exam(request, pk):
-    if request.user.role not in ("INSTRUCTOR", "HEAD"):
-        raise PermissionDenied()
-    component = get_object_or_404(GradingComponent, section__instructor=request.user, pk=pk)
-    if request.method == "DELETE":
-        Exam.objects.filter(component=component).delete()
-    else:
-        date = serializers.DateTimeField().run_validation(request.data.get("starts_at") if isinstance(request.data, dict) else None)
-        if date <= timezone.now():
-            raise ValidationError("Choose a future date.")
-        Exam.objects.update_or_create(component=component, defaults={"starts_at": date})
-    return Response(status=204)
 
 
 @api_view(["GET", "POST"])

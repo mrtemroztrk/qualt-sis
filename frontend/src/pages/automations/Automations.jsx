@@ -6,6 +6,7 @@ import Inbox from './Inbox.jsx';
 import Waitlist from './Waitlist.jsx';
 import Sections from './Sections.jsx';
 import Policies from './Policies.jsx';
+import ExamCalendar from './ExamCalendar.jsx';
 import './automations.css';
 
 export default function Automations() {
@@ -16,6 +17,7 @@ export default function Automations() {
     ['progress', is('STUDENT') ? 'My progress' : 'Student progress'],
     ['sections', is('STUDENT') ? 'Weeks and exams' : 'Section reports'],
   ];
+  if (!is('ADMIN')) tabs.push(['calendar', 'Exam calendar']);
   if (is('STUDENT')) tabs.push(['queue', 'Waitlist']);
   if (is('HEAD', 'ADMIN')) tabs.push(['policies', 'Department checks']);
   return (
@@ -25,6 +27,7 @@ export default function Automations() {
       {tab === 'inbox' && <Inbox />}
       {tab === 'progress' && <Progress />}
       {tab === 'sections' && <Sections />}
+      {tab === 'calendar' && <ExamCalendar />}
       {tab === 'queue' && <Waitlist />}
       {tab === 'policies' && <Policies />}
     </div>
