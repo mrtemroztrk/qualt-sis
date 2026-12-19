@@ -3,6 +3,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
 from accounts.models import User
+from automations.waitlist import occupied
 from departments.models import Department
 
 from .access import manageable_courses
@@ -95,13 +96,13 @@ class SectionManageSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if self.instance is not None and "quota" in attrs:
             # The view locks the section row first, so this count cannot change underneath us.
-            taken = self.instance.registration_items.count()
+            taken = occupied(self.instance)
             if attrs["quota"] < taken:
                 raise serializers.ValidationError({"quota": f"{taken} students already hold a seat."})
-        if self.instance is not None and self.instance.registration_items.exists():
+        if self.instance is not None and (self.instance.registration_items.exists() or self.instance.waitentry_set.exists()):
             for field in ("course", "term"):
                 if field in attrs and attrs[field] != getattr(self.instance, field):
-                    raise serializers.ValidationError({field: "Cannot change after students registered."})
+                    raise serializers.ValidationError({field: "Cannot change while students are registered or waiting."})
         return attrs
 
     @transaction.atomic
@@ -123,7 +124,7 @@ class SectionManageSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         if data.get("seats_taken") is None:
-            data["seats_taken"] = instance.registration_items.count()
+            data["seats_taken"] = occupied(instance)
         # `course` and `instructor` stay ids for the edit forms; these are for display
         # (same shape as the catalog's course card).
         data["course_detail"] = CourseSummarySerializer(instance.course).data
@@ -214,7 +215,7 @@ class SectionCatalogSerializer(serializers.ModelSerializer):
     def get_seats_taken(self, section):
         # Annotated by courses.views.sections_with_details; count directly otherwise.
         taken = getattr(section, "seats_taken", None)
-        return taken if taken is not None else section.registration_items.count()
+        return taken if taken is not None else occupied(section)
 
 
 class SectionStudentSerializer(serializers.Serializer):

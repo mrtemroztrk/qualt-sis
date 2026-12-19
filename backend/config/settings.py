@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     'grades',
     'learning_outcomes',
     'assistant',
+    'automations',
 ]
 
 MIDDLEWARE = [
