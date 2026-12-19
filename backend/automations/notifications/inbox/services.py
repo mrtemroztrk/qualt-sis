@@ -22,8 +22,9 @@ def notify(recipient, event, message):
 
 
 def reminders():
-    count = 0
+    from automations.planning.study_plan.services import remind
     now = timezone.now()
+    count = remind(now)
     for exam in Exam.objects.filter(
         starts_at__gt=now, starts_at__lte=now + timedelta(days=1),
     ).select_related("component__section__course", "component__section__term"):

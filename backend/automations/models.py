@@ -91,3 +91,23 @@ class WaitEntry(models.Model):
     class Meta:
         ordering = ["id"]
         constraints = [models.UniqueConstraint(fields=["section", "student"], name="one_queue_position")]
+
+
+class StudyPreference(models.Model):
+    student = models.OneToOneField(USER, on_delete=models.CASCADE)
+    start_hour = models.PositiveSmallIntegerField(default=9)
+    end_hour = models.PositiveSmallIntegerField(default=21)
+
+
+class StudyBlock(models.Model):
+    student = models.ForeignKey(USER, on_delete=models.CASCADE)
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE)
+    topic = models.CharField(max_length=240)
+    starts_at = models.DateTimeField()
+    skipped = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["starts_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["student", "exam", "starts_at"], name="unique_study_decision"),
+        ]

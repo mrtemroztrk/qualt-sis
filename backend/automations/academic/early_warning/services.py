@@ -30,7 +30,7 @@ def explain(student):
         for grade in by_outcome.get((lo.pk, section.pk), []):
             evidence.setdefault(link.program_outcome_id, []).append({
                 "id": grade["component_id"], "course": section.course.code, "component": grade["component__name"],
-                "result": f"{grade['score']}/{grade['component__max_score']}", "lo": lo.code,
+                "lo_title": lo.title, "result": f"{grade['score']}/{grade['component__max_score']}", "lo": lo.code,
                 "lo_score": round(float(score), 2), "po_weight": link.weight,
                 "lo_weight": grade["component__outcome_links__weight"],
             })
@@ -85,6 +85,9 @@ def assess(student):
                 record.previous = record.score
             record.score, record.status, record.evidence = score, state, evidence
             record.save()
+        if prior in ("on_track", "insufficient") and state == "watch":
+            notify(student.pk, f"progress:{record.pk}:{record.updated_at.timestamp()}:watch",
+                   f"{item['code']} is below target. Review your published assessments.")
         if state != prior and (state == "risk" or prior == "risk"):
             change = "needs attention" if state == "risk" else "is no longer flagged"
             key = f"progress:{record.pk}:{record.updated_at.timestamp()}:{state}"

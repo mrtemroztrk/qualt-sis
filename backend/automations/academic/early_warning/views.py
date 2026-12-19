@@ -2,7 +2,7 @@ from django.db.models import F, Q
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from automations.models import Progress
+from automations.models import Progress, Policy
 from .services import visible_progress
 
 
@@ -21,7 +21,9 @@ def progress(request):
         records = records.filter(student__advisor=user)
     elif user.role != "ADMIN":
         records = records.none()
+    targets = dict(Policy.objects.values_list("department_id", "target"))
     return Response([{
+        "target": targets.get(row.student.department_id, Policy().target),
         "id": row.pk, "student": row.student.student_no or row.student.email,
         "outcome": str(row.outcome), "previous": row.previous, "score": row.score,
         "status": row.status, "evidence": row.evidence, "updated": row.updated_at,

@@ -7,6 +7,7 @@ from django.utils import timezone
 from accounts.models import User
 from library_reservations.models import Reservation
 from automations.models import WaitEntry
+from automations.planning.study_plan.services import classes, HOUR, student_blocks
 from automations.notifications.inbox.services import notify
 from automations.planning.exam_calendar.services import upcoming
 from automations.planning.registration_tracker.services import active_forms, deadline
@@ -21,18 +22,25 @@ def week(now):
     return monday, monday + timedelta(days=7)
 
 
-def summary(user, now):
+def summary(user, now, rolling=False):
     start, end = week(now)
+    local = now.astimezone(ISTANBUL)
+    if rolling:
+        start = local.replace(hour=0, minute=0, second=0, microsecond=0)
+        end = start + timedelta(days=7)
     items = []
     for exam in upcoming(user).filter(starts_at__lt=end):
         part = exam.component
-        items.append({"time": exam.starts_at, "title": f"{part.section.course.code} · {part.name}", "tool": "calendar"})
+        items.append({"time": exam.starts_at, "end": exam.starts_at + timedelta(minutes=exam.minutes), "title": f"{part.section.course.code} · {part.name}", "tool": "calendar"})
     forms = active_forms(now)
     if user.role == "STUDENT":
+        items.extend(classes(user, local, end))
+        for block in student_blocks(user).filter(skipped=False, starts_at__gt=now - HOUR, starts_at__lt=end):
+            items.append({"time": block.starts_at, "end": block.starts_at + HOUR, "title": block.topic, "tool": "study"})
         for row in Reservation.objects.filter(
-            student=user, status="CONFIRMED", starts_at__gt=now, starts_at__lt=end,
+            student=user, status="CONFIRMED", starts_at__gt=now - HOUR, starts_at__lt=end,
         ).select_related("room"):
-            items.append({"time": row.starts_at, "title": f"Library · {row.room.name}", "tool": "library"})
+            items.append({"time": row.starts_at, "end": row.ends_at, "title": f"Library · {row.room.name}", "tool": "library"})
         for entry in WaitEntry.objects.filter(
             student=user, expires_at__gt=now, expires_at__lt=end,
         ).select_related("section__course"):

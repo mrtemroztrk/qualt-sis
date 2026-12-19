@@ -14,7 +14,7 @@ class TermSerializer(serializers.ModelSerializer):
     class Meta:
         model = Term
         fields = [
-            "id", "year", "season",
+            "id", "year", "season", "teaching_start", "teaching_end",
             "registration_start", "registration_end", "add_drop_start", "add_drop_end",
             "max_credit", "max_ects",
         ]
@@ -23,6 +23,11 @@ class TermSerializer(serializers.ModelSerializer):
         def value(name):
             return attrs.get(name, getattr(self.instance, name, None))
 
+        start, end = value("teaching_start"), value("teaching_end")
+        if bool(start) != bool(end) or (start and end < start):
+            raise serializers.ValidationError({"teaching_end": "Enter both teaching dates in chronological order."})
+        if start and (end - start).days > 366:
+            raise serializers.ValidationError({"teaching_end": "Choose a valid teaching period of up to one year."})
         if value("registration_end") <= value("registration_start"):
             raise serializers.ValidationError({"registration_end": "Must be after registration_start."})
         if value("add_drop_end") <= value("add_drop_start"):

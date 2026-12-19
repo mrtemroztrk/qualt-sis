@@ -8,6 +8,7 @@ from .operations.history import views as runs
 from .planning.exam_calendar import export, views as calendar
 from .planning.exam_conflicts import views as conflicts
 from .planning.registration_tracker import views as advising
+from .planning.study_plan import demo, views as study
 from .planning.waitlist import views as waitlist
 from .quality.academic_checks import views as checks
 from .quality.accreditation_reports import views as reports
@@ -17,6 +18,9 @@ from .teaching.syllabus_import import views as syllabus
 app_name = "automations"
 urlpatterns = [
     path("inbox/", inbox.inbox),
+    path("study/demo/", demo.refresh),
+    path("study/", study.plan),
+    path("study/<int:pk>/", study.remove),
     path("digest/", digest.digest),
     path("matrix/", matrix.coverage),
     path("runs/", runs.history),

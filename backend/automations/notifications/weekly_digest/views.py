@@ -10,4 +10,4 @@ from .services import ROLES, summary
 def digest(request):
     if request.user.role not in ROLES:
         raise PermissionDenied()
-    return Response(summary(request.user, timezone.now()))
+    return Response(summary(request.user, timezone.now(), request.query_params.get("range") == "next"))
