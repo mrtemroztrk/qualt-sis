@@ -4,6 +4,7 @@
 
 Backend module guides:
 
+- [Automations: setup, API, examples and tests](backend/automations/README.md)
 - [Program outcomes: API, permissions and testing](backend/program_outcomes/README.md)
 - [Library reservations: rules, API and frontend handoff](backend/library_reservations/README.md)
 - [Student feedback: privacy, sharing consent and discussion API](backend/student_feedback/README.md)

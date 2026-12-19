@@ -1,4 +1,5 @@
 import Overview from './pages/general/Overview.jsx';
+import Automations from './pages/automations/Automations.jsx';
 import Announcements from './pages/general/Announcements.jsx';
 import Catalog from './pages/general/Catalog.jsx';
 import Registration from './pages/student/Registration.jsx';
@@ -26,6 +27,7 @@ const ALL = null;
  */
 export const PAGES = {
   overview: { path: '/overview', label: 'Overview', roles: ALL, component: Overview },
+  automations: { path: '/automations', label: 'Automations', roles: ALL, component: Automations },
   announcements: { path: '/announcements', label: 'Announcements', roles: ALL, component: Announcements },
   catalog: { path: '/catalog', label: 'Course catalog', roles: ALL, component: Catalog },
 
@@ -61,7 +63,7 @@ export const canOpen = (id, is) => {
 /** Grouped side menu for the signed-in role (same groups as before). */
 export function menuGroups(is) {
   const groups = [
-    { label: 'General', items: ['overview', 'announcements', 'catalog'] }
+    { label: 'General', items: ['overview', 'announcements', 'catalog', 'automations'] }
   ];
 
   const termItems = [];

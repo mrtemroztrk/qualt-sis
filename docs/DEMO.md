@@ -7,6 +7,9 @@ or frontend port is not needed.
 
 ## Start
 
+For background reminders, progress checks and waitlist offers, use the
+[automation startup steps](../backend/automations/README.md#run-locally).
+
 From `backend/`, prepare the ignored `.env` using `.env.example`. Fill the database
 credentials and leave SMTP settings empty to use console email.
 
