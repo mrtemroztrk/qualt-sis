@@ -3,7 +3,9 @@ from datetime import timedelta
 from django.test import TestCase
 
 from learning_outcomes.tests.base import ScoreWorld
+from automations.health import checks
 from automations.models import Exam, Notification
+from automations.notifications import reminders
 
 API = "/api/automations/"
 
@@ -54,6 +56,26 @@ class ExamTests(ScoreWorld, TestCase):
         self.teacher.delete(self.path)
         self.assertEqual(Notification.objects.count(), 2)
         self.assertFalse(Exam.objects.exists())
+
+    def test_remind_both_sides_but_only_flag_missing_grades_after_the_exam(self):
+        def has_missing():
+            return any("missing grade" in issue for issue in checks(self.section))
+
+        self.assertFalse(has_missing())
+        self.teacher.put(self.path, self.payload, format="json")
+        self.move_clock(self.start - timedelta(hours=24))
+        reminders()
+        reminders()
+        self.assertEqual(Notification.objects.filter(recipient=self.advisor, event__startswith="teaching-exam:").count(), 1)
+        self.assertEqual(Notification.objects.filter(event__startswith="exam:").count(), 2)
+        notices = self.teacher.get(API + "inbox/").data
+        self.assertEqual(notices[0]["category"], "teaching-exam")
+        self.assertNotIn("event", notices[0])
+        self.assertFalse(has_missing())
+        self.move_clock(self.start + timedelta(minutes=89))
+        self.assertFalse(has_missing())
+        self.move_clock(self.start + timedelta(minutes=90))
+        self.assertTrue(has_missing())
 
     def test_private_calendar_escapes_and_folds_text(self):
         self.part.name = "Çalışma, 1;\n" + "Ö" * 60

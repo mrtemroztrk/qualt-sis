@@ -30,7 +30,8 @@ export default function Advising() {
         <Row>
           <strong>{!student && form.student + ' · '}{form.term}</strong>
           <Badge value={form.status} />
-          {form.urgent && form.status !== 'APPROVED' && <span className="auto-state watch">Time sensitive</span>}
+          {form.urgent && form.status !== 'APPROVED' && !(student && form.status === 'SUBMITTED') &&
+            <span className="auto-state watch">Time sensitive</span>}
         </Row>
         {student && <p>{actions[form.status]}</p>}
         {form.note && <Notice>{form.note}</Notice>}

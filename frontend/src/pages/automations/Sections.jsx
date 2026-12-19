@@ -4,7 +4,6 @@ import { Card, DataTable, Empty } from '../../components/ui/basic.jsx';
 import { useResource } from './shared.jsx';
 import Report from './Report.jsx';
 import Syllabus from './Syllabus.jsx';
-
 import ExamSchedule from './ExamSchedule.jsx';
 
 function Details({ id }) {

@@ -27,7 +27,10 @@ def inbox(request):
     notices = Notification.objects.filter(recipient=request.user)
     if request.method == "POST":
         notices.filter(read=False).update(read=True)
-    return Response(list(notices.values("id", "message", "created_at", "read")[:100]))
+    return Response([{
+        "id": item.pk, "message": item.message, "created_at": item.created_at, "read": item.read,
+        "category": item.event.split(":", 1)[0],
+    } for item in notices[:100]])
 
 
 @api_view(["GET"])

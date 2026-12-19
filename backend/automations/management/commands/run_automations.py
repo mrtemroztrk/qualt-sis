@@ -4,7 +4,7 @@ from automations.jobs import academic, tick
 
 
 class Command(BaseCommand):
-    help = "Process waitlists, reminders, progress and reports once, without a broker."
+    help = "Run waitlists, advising, reminders, progress, reports and revision planning once without a broker."
 
     def handle(self, *args, **options):
         tick.run()

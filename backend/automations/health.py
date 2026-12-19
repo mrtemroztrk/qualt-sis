@@ -1,11 +1,15 @@
 """Configuration checks and grading reminders use the last approved roster."""
+from datetime import timedelta
+
+from django.utils import timezone
+
 from grades.services import graded_students, weight_total
 from program_outcomes.models import ProgramOutcome
 from .notifications import notify
 
 
 def checks(section):
-    parts = list(section.grading_components.all())
+    parts = section.grading_components.select_related("exam")
     outcomes = section.course.learning_outcomes.filter(is_active=True)
     issues = []
     if weight_total(section) != 100:
@@ -18,7 +22,12 @@ def checks(section):
         if not lo.program_links.filter(program_outcome__is_active=True).exists():
             issues.append(f"{lo.code} has no active program outcome.")
     roster = set(graded_students(section).values_list("pk", flat=True))
+    now = timezone.now()
     for part in parts:
+        if hasattr(part, "exam") and part.exam.starts_at + timedelta(minutes=part.exam.minutes) > now:
+            continue
+        if not part.is_published and not hasattr(part, "exam") and not part.grades.exists():
+            continue
         missing = roster.difference(part.grades.values_list("student_id", flat=True))
         if missing:
             issues.append(f"{part.name} has {len(missing)} missing grade(s).")

@@ -30,7 +30,7 @@ export default function Automations() {
     <div className="automation">
       <PageHead title="Automations" subtitle="Course updates, upcoming deadlines and academic progress." />
       <Tabs items={tabs} selected={tab} onChange={setTab} />
-      {tab === 'inbox' && <Inbox />}
+      {tab === 'inbox' && <Inbox tabs={tabs} open={setTab} />}
       {tab === 'progress' && <Progress />}
       {tab === 'sections' && <Sections />}
       {tab === 'calendar' && <ExamCalendar />}

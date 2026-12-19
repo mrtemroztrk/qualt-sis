@@ -30,8 +30,8 @@ holds the resulting records. No Redis port is published to the host.
 
 | Interval | Operation |
 | --- | --- |
-| 60 seconds | Expire offers, promote waiting students and send deadline reminders |
-| 5 minutes | Evaluate student progress, refresh section reports and check department coverage |
+| 60 seconds | Expire offers, promote waiting students, check registration decisions and send deadline reminders |
+| 5 minutes | Evaluate progress, refresh reports, check department coverage and send revision reminders |
 
 Run `docker compose logs --tail=30 scheduler worker` to check delivery. Restart
 the worker and scheduler after changing Python code. The management command
@@ -49,6 +49,10 @@ tab after a task finishes. All reminders go to the in-app Inbox.
 | Academic checks | [health.py](health.py) | Policies, Report | Flag missing grades, weights, assessments, outcomes and links. |
 | Course waitlist | [waitlist.py](waitlist.py) | Waitlist | Offer a released seat to the first eligible student, then recheck on acceptance. |
 | Notifications | [notifications.py](notifications.py) | Inbox | A unique recipient and event key prevent duplicate reminders. |
+| Exam conflicts | [exams.py](exams.py) | [ExamSchedule](../../frontend/src/pages/automations/ExamSchedule.jsx) | Count distinct approved students with an overlap. Check the instructor separately. |
+| Exam calendar | [calendar_export.py](calendar_export.py) | [ExamCalendar](../../frontend/src/pages/automations/ExamCalendar.jsx) | Export the same personal agenda as a UTF-8 iCalendar file. |
+| Registration tracking | [advising.py](advising.py) | [Advising](../../frontend/src/pages/automations/Advising.jsx) | Prioritize pending forms for the current advisor and notify students of decisions. |
+| Revision planning | [revision.py](revision.py) | [Revision](../../frontend/src/pages/automations/Revision.jsx) | Rank active LOs for each assessment using published grades from its section. |
 
 [urls.py](urls.py) lists routes. [views.py](views.py) handles requests and
 [access.py](access.py) checks section scope. Registration calls `claim_seat`
@@ -64,14 +68,18 @@ first password change. The server checks ownership independently of the UI.
 
 | Path | Method | Access and behavior |
 | --- | --- | --- |
-| `inbox/` | GET, POST | Latest 100 personal messages. POST marks all personal messages read. |
+| `inbox/` | GET, POST | Latest 100 personal messages. The category links each notice to the appropriate screen. POST marks personal messages read. |
 | `progress/` | GET | Students see themselves, advisors their advisees, heads also their department, admins all. |
 | `policies/` | GET, PUT | HEAD for own department, ADMIN for any. Send `{"department":1,"risk":50,"target":70,"minimum":2}`. |
 | `sections/`, `sections/<id>/` | GET | Students see approved weeks and scheduled assessments. Staff see taught or managed sections and reports. |
 | `sections/<id>/report/pdf/`, `sections/<id>/report/xlsx/` | GET | Authorized staff download the current aggregate report. |
 | `sections/<id>/syllabus/preview/` | POST | Staff upload a multipart `file`. The server returns an editable draft and keeps no PDF. |
 | `sections/<id>/syllabus/apply/` | POST | Confirm `weeks`, `components`, `outcomes`. Omit items outside your permissions. |
-| `exams/<component_id>/` | PUT, DELETE | Assigned instructor sets a future ISO 8601 `starts_at` with time zone or removes the date. |
+| `exams/<component_id>/` | POST, PUT, DELETE | Assigned instructor previews, saves or clears a date. Send `starts_at` in ISO 8601 with time zone and `minutes` from 1 to 360. |
+| `calendar/` | GET | Upcoming assessments in approved sections for students or personally taught sections for teaching staff. |
+| `calendar/download/` | GET | Same scope as the calendar. Returns a private .ics snapshot with UTC dates. |
+| `advising/` | GET | Students see their current form status. Advisors see their pending submissions, including those still pending after closing. |
+| `revision/` | GET | Students see individual LO scores. Teaching staff see measured and below-target counts for their own classes. |
 | `waitlist/` | GET, POST | Students see requests and full sections during enrollment. Send `{"section":1}` to join. Eligibility is checked on submission. |
 | `waitlist/<entry_id>/` | POST, DELETE | Accept an active personal offer, or decline and leave. |
 
@@ -115,6 +123,32 @@ first password change. The server checks ownership independently of the UI.
    for a single reminder. Other triggers include registration closing within
    48 hours, room bookings starting within 30 minutes and unanswered feedback
    sharing requests after 24 hours. The reminder contains no feedback text.
+6. **Conflict preview.** In Section reports, choose a date and duration and
+   click Check conflicts. Previewing writes nothing. Save a second assessment
+   that overlaps the first by 15 minutes. The API checks again on save and
+   returns HTTP 409 for an overlap unless the teacher explicitly sends
+   `allow_conflicts: true`. Adjacent times are allowed. The check covers
+   scheduled assessments and excludes regular classes and room availability.
+   Existing dates default to 60 minutes after migration. Both sides get a
+   reminder within 24 hours. The missing-grade check waits until the end.
+7. **Exam calendar.** Open Exam calendar as the student, inspect the overlap
+   and download the file. Move or cancel a future exam as the instructor.
+   Check the student's Inbox. Imported calendar files do not sync changes.
+   Re-export after edits. See [the exam tests](tests/test_exams.py).
+8. **Registration.** Submit a draft, run one cycle and open Pending reviews
+   as the current advisor. Forms become urgent after 24 hours or within
+   24 hours of closing. Return the form with a note, run again and open
+   Registration status as the student. The existing Advisor review screen
+   still handles decisions. The worker polls current forms and decisions
+   from the last 24 hours. Intermediate states between runs can be missed.
+   See [the advising tests](tests/test_advising.py).
+9. **Revision.** Schedule a final within seven days. Link it to two LOs
+   measured by an earlier published quiz. Set the department target between
+   the two scores. The student's Revision plan highlights the lower result.
+   Class revision ranks topics by the number below target and excludes
+   unmeasured students. The worker sends one reminder per scheduled time to
+   each student with a below-target topic and to the instructor if anyone
+   needs revision. See [the revision tests](tests/test_revision.py).
 
 ## Tests
 

@@ -24,6 +24,8 @@ def reminders():
         starts_at__gt=now, starts_at__lte=now + timedelta(days=1),
     ).select_related("component__section__course", "component__section__term"):
         part = exam.component
+        notify(part.section.instructor_id, f"teaching-exam:{exam.pk}:{exam.starts_at.timestamp()}",
+               f"{part.section} · You have {part.name} within 24 hours.")
         for student in graded_students(part.section):
             notify(student.pk, f"exam:{exam.pk}:{exam.starts_at.timestamp()}",
                    f"{part.section.course.code} · {part.name} starts within 24 hours.")
