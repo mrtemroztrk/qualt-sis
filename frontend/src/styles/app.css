@@ -204,11 +204,20 @@ nav button[aria-current=page]{
 
 .grid{
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:18px
 }
 
 .grid>.card{margin:0}
+.card-list-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px
+}
+.card-list-grid>.card{margin:0}
+.card-list-grid>.empty,
+.card-list-grid>.muted,
+.card-list-grid>.message{grid-column:1/-1}
 .tabs{margin:0 0 20px}
 .tabs button[aria-pressed=true]{background:var(--soft);font-weight:600}
 
@@ -324,10 +333,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   .account{margin:10px 5px}
   .content{padding:24px 18px}
   .auth{margin:6vh 18px 24px;padding:28px 24px}
-  .grid{grid-template-columns:1fr}
   .brand small{max-width:150px}
   .dialog-body{padding:18px}
   h1{font-size:27px}
+}
+
+@media(max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .card-list-grid{grid-template-columns:1fr}
 }
 
 @media(min-width:801px){
@@ -341,10 +354,18 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 /* Keep the existing login layout intact while making the signed-in workspace
    denser and easier to scan. */
 #app .content{padding:26px}
-#app .card{padding:18px;margin-bottom:12px}
+#app .card{padding:13px 14px;margin-bottom:10px}
 #app .grid{gap:12px}
-#app .grid>.card{padding:16px}
+#app .grid>.card{padding:12px}
 #app button{min-height:38px;padding:7px 12px}
+#app h1{font-size:26px}
+#app h2{font-size:18px}
+#app .card h2{margin-bottom:6px;font-size:17px}
+#app .card>p{margin:4px 0 7px;line-height:1.4}
+#app .card>p:last-child{margin-bottom:0}
+#app .card>.badge{display:table;margin:0 0 4px;padding:3px 7px}
+#app .card button{min-height:34px;padding:5px 10px}
+#app input:not([type=checkbox]),#app select,#app textarea{min-height:40px;padding:9px 10px;font-size:14px}
 #app .table-wrap{margin:12px 0}
 #app th,#app td{padding:9px 11px}
 #app .page-head{margin-bottom:18px}
@@ -385,6 +406,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   padding:7px 10px 7px 14px;
   font-size:14px
 }
+
+.auth-link{
+  min-height:0;
+  padding:4px 0;
+  border:0;
+  background:transparent;
+  color:var(--primary);
+  text-decoration:underline
+}
+.auth-link:hover{border-color:transparent}
 
 @media(max-width:800px){
   #app .content{padding:20px 18px}

@@ -7,7 +7,12 @@ import { nextPath, request } from '../../api/client.js';
  * Lists a paginated endpoint with a "Load more" button.
  * `render(item)` returns the element for one item (or null to skip it).
  */
-export default function Paged({ path, render, itemKey = item => item.id }) {
+export default function Paged({
+  path,
+  render,
+  itemKey = item => item.id,
+  itemsClassName = 'card-list-grid'
+}) {
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(null);
   const [error, setError] = useState(null);
@@ -54,7 +59,7 @@ export default function Paged({ path, render, itemKey = item => item.id }) {
 
   return (
     <>
-      <div>
+      <div className={itemsClassName}>
         {rendered}
         {loaded && !rendered.length && <Empty />}
         {!loaded && !error && <p className="muted">Loading…</p>}

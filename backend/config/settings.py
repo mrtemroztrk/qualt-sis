@@ -172,6 +172,7 @@ else:
     }
 
 DEFAULT_FROM_EMAIL = os.getenv("EMAIL_FROM", "OBS <no-reply@obs.local>")
+PASSWORD_RESET_URL = os.getenv("PASSWORD_RESET_URL", "")
 
 AUTH_USER_MODEL = 'accounts.User'
 

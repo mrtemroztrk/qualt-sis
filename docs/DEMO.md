@@ -24,6 +24,10 @@ development serves `frontend/dist` after `npm run build` in `frontend/`.
 For intentional frontend development on a separate origin, define
 `window.QUALT_API_ORIGIN` before the main script and use an origin allowed in the
 backend's CORS settings. The normal demo needs no override.
+For password-reset links while using the Vite dev server, set
+`PASSWORD_RESET_URL=http://localhost:5173/` in `backend/.env`; with the normal
+Docker demo, the link opens the app served by Django. When SMTP is not configured,
+reset emails (including the link) are printed by Django to the web container log.
 
 ## Demo data
 

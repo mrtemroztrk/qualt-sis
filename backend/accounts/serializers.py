@@ -1,9 +1,13 @@
 import secrets
 
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.core.mail import send_mail
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from .models import User
 
 
@@ -102,6 +106,37 @@ class ChangePasswordSerializer(serializers.Serializer):
     def validate_new_password(self, value):
         validate_password(value, self.context["request"].user)
         return value
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        try:
+            user_id = force_str(urlsafe_base64_decode(attrs["uid"]))
+        except (TypeError, ValueError, OverflowError, UnicodeDecodeError):
+            raise serializers.ValidationError({"token": "This password reset link is invalid or has expired."})
+
+        try:
+            user = User.objects.filter(pk=user_id, is_active=True).first()
+        except (TypeError, ValueError, OverflowError):
+            user = None
+        if not user or not default_token_generator.check_token(user, attrs["token"]):
+            raise serializers.ValidationError({"token": "This password reset link is invalid or has expired."})
+
+        try:
+            validate_password(attrs["new_password"], user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({"new_password": error.messages})
+
+        attrs["user"] = user
+        return attrs
 
 
 class UserCreateSerializer(serializers.ModelSerializer):
