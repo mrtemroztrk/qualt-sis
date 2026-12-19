@@ -77,13 +77,13 @@ class AcademicTests(ScoreWorld, TestCase):
         SharingRequest.objects.filter(pk=sharing.pk).update(created_at=self.now - timedelta(hours=23, minutes=30))
         reminders()
         notices = Notification.objects.filter(recipient=self.student)
-        self.assertEqual(notices.count(), 1)
-        self.assertTrue(notices.get().event.startswith("registration:"))
+        self.assertFalse(notices.exists())  # Already approved.
+        self.other_student.registrations.update(status="DRAFT")
         self.move_clock(self.now + timedelta(minutes=30))
         reminders()
         reminders()
-        self.assertCountEqual([n.event.split(":")[0] for n in notices], ["registration", "room", "consent"])
-        self.assertEqual(Notification.objects.filter(recipient=self.other_student).count(), 1)
+        self.assertCountEqual([n.event.split(":")[0] for n in notices], ["room", "consent"])
+        self.assertTrue(Notification.objects.get(recipient=self.other_student).event.startswith("registration:"))
 
     def test_policy_boundaries(self):
         values = {"department": self.cse.pk, "risk": 60, "target": 85, "minimum": 3}

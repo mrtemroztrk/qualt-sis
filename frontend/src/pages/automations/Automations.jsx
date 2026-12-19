@@ -7,6 +7,7 @@ import Waitlist from './Waitlist.jsx';
 import Sections from './Sections.jsx';
 import Policies from './Policies.jsx';
 import ExamCalendar from './ExamCalendar.jsx';
+import Advising from './Advising.jsx';
 import './automations.css';
 
 export default function Automations() {
@@ -18,6 +19,7 @@ export default function Automations() {
     ['sections', is('STUDENT') ? 'Weeks and exams' : 'Section reports'],
   ];
   if (!is('ADMIN')) tabs.push(['calendar', 'Exam calendar']);
+  if (!is('ADMIN')) tabs.push(['advising', is('STUDENT') ? 'Registration status' : 'Pending reviews']);
   if (is('STUDENT')) tabs.push(['queue', 'Waitlist']);
   if (is('HEAD', 'ADMIN')) tabs.push(['policies', 'Department checks']);
   return (
@@ -28,6 +30,7 @@ export default function Automations() {
       {tab === 'progress' && <Progress />}
       {tab === 'sections' && <Sections />}
       {tab === 'calendar' && <ExamCalendar />}
+      {tab === 'advising' && <Advising />}
       {tab === 'queue' && <Waitlist />}
       {tab === 'policies' && <Policies />}
     </div>

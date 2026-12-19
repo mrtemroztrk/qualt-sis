@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from accounts.models import User
+from course_registration.models import Registration
 from courses.models import Term
 from grades.services import graded_students
 from library_reservations.models import Reservation
@@ -32,7 +33,9 @@ def reminders():
         notify(booking.student_id, f"room:{booking.pk}", f"Your booking for {booking.room.name} starts within 30 minutes.")
     for term in Term.objects.filter(registration_start__lte=now, registration_end__gt=now,
                                     registration_end__lte=now + timedelta(days=2)):
-        for pk in User.objects.filter(role="STUDENT", is_active=True).values_list("pk", flat=True):
+        submitted = Registration.objects.filter(term=term, status__in=["SUBMITTED", "APPROVED"])
+        students = User.objects.filter(role="STUDENT", is_active=True).exclude(pk__in=submitted.values("student_id"))
+        for pk in students.values_list("pk", flat=True):
             notify(pk, f"registration:{term.pk}:{term.registration_end.timestamp()}",
                    f"Registration for {term} closes within 48 hours.")
     for sharing in SharingRequest.objects.filter(

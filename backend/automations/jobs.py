@@ -9,10 +9,12 @@ app = Celery("automations", broker=os.getenv("CELERY_BROKER_URL", "redis://local
 
 @app.task(ignore_result=True)
 def tick():
+    from .advising import follow_up
     from .waitlist import advance
     from .notifications import reminders
     advance()
     reminders()
+    follow_up()
 
 
 @app.task(ignore_result=True)
