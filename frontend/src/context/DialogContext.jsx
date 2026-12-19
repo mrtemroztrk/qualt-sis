@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../i18n/language.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import FormEditor from '../components/forms/FormEditor.jsx';
 import { usePage } from './PageContext.jsx';
@@ -10,6 +11,7 @@ const DialogContext = createContext(null);
  * `after` can reopen the detail view.
  */
 export function DialogProvider({ children }) {
+  useLanguage();
   const { reload, showError } = usePage();
   const ref = useRef(null);
   const version = useRef(0);
@@ -60,7 +62,7 @@ export function DialogProvider({ children }) {
   }, [openModal, closeModal, reload, showError]);
 
   const confirmAction = useCallback((title, description, save, after) => {
-    editor(title, [], {}, save, { notice: description, submit: 'Confirm', after });
+    editor(title, [], {}, save, { notice: description, submit: t('Confirm'), after });
   }, [editor]);
 
   const value = useMemo(
@@ -80,8 +82,8 @@ export function DialogProvider({ children }) {
       >
         <div className="dialog-head">
           <h2 id="dialog-title">{state?.title}</h2>
-          <button type="button" aria-label="Close dialog" onClick={closeModal}>
-            Close
+          <button type="button" aria-label={t("Close dialog")} onClick={closeModal}>
+            {t("Close")}
           </button>
         </div>
         <div className="dialog-body" key={state?.key}>

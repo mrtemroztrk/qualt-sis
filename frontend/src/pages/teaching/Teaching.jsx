@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
 import SectionCard from '../../components/academic/SectionCard.jsx';
@@ -7,11 +8,12 @@ import { PageHead } from '../../components/ui/basic.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
 
 export default function Teaching() {
+  useLanguage();
   const dialog = useDialog();
 
   return (
     <>
-      <PageHead title="My teaching" subtitle="Your sections and student lists." />
+      <PageHead title={t("My teaching")} subtitle={t("Your sections and student lists.")} />
       <TermGate>
         {(term, termQuery) => (
           <Paged
@@ -24,7 +26,7 @@ export default function Teaching() {
                   `/api/courses/my-sections/${section.id}/students/`,
                   section.course.code
                 )}>
-                  View students
+                  {t("View students")}
                 </ActionButton>
               </SectionCard>
             )}

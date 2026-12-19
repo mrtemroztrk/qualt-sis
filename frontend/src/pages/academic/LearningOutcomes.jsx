@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import Paged from '../../components/ui/Paged.jsx';
 import SectionCard from '../../components/academic/SectionCard.jsx';
 import TermGate from '../../components/academic/TermGate.jsx';
@@ -34,6 +35,7 @@ function SectionPicker({ path, label, onOpen }) {
 }
 
 export default function LearningOutcomes() {
+  useLanguage();
   const { is } = useAuth();
   const [sectionId, setSectionId] = useRemembered('learningSectionId', '');
   const [managed, setManaged] = useRemembered('learningManagedSection', false);
@@ -49,8 +51,8 @@ export default function LearningOutcomes() {
 
   const head = (
     <PageHead
-      title="Learning outcomes"
-      subtitle="Connect course outcomes, grading components and program outcomes."
+      title={t("Learning outcomes")}
+      subtitle={t("Connect course outcomes, grading components and program outcomes.")}
     />
   );
 
@@ -61,7 +63,7 @@ export default function LearningOutcomes() {
   const managedMatrixOpen = is('HEAD', 'ADMIN') && sectionId && managed;
 
   const teachingMatrices = (
-    <Card title="Teaching section matrix">
+    <Card title={t("Teaching section matrix")}>
       <TermGate>
         {(term, termQuery) => sectionId && !managed
           ? <SectionMatrix sectionId={sectionId} onBack={back} />
@@ -69,7 +71,7 @@ export default function LearningOutcomes() {
             <SectionPicker
               key={term}
               path={'/api/courses/my-sections/' + termQuery}
-              label="Open outcome matrix"
+              label={t("Open outcome matrix")}
               onOpen={id => open(id, false)}
             />
           )}
@@ -87,9 +89,9 @@ export default function LearningOutcomes() {
 
       <Tabs
         items={[
-          ['outcomes', 'Course outcomes'],
-          ['matrices', 'Section matrices'],
-          ['profiles', 'Student profiles']
+          ['outcomes', t('Course outcomes')],
+          ['matrices', t('Section matrices')],
+          ['profiles', t('Student profiles')]
         ]}
         selected={tab}
         onChange={setTab}
@@ -99,7 +101,7 @@ export default function LearningOutcomes() {
 
       {tab === 'matrices' && (
         <>
-          <Card title="Managed section matrices">
+          <Card title={t("Managed section matrices")}>
             {is('ADMIN') && !managedMatrixOpen && (
               <CourseFilters
                 kind={sectionKind}
@@ -117,7 +119,7 @@ export default function LearningOutcomes() {
                     <SectionPicker
                       key={term + filters}
                       path={'/api/learning-outcomes/manage/sections/' + termQuery + (filters ? '&' + filters : '')}
-                      label="Open managed matrix"
+                      label={t("Open managed matrix")}
                       onOpen={id => open(id, true)}
                     />
                   );

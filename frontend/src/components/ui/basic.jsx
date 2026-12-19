@@ -1,3 +1,4 @@
+import { t } from '../../i18n/language.js';
 import { UNAVAILABLE } from '../../api/client.js';
 import { human } from '../../utils/format.js';
 
@@ -13,7 +14,7 @@ export function Card({ title, children, className = '' }) {
 
 export const Badge = ({ value }) => <span className="badge">{human(value)}</span>;
 
-export const Empty = ({ children = 'Nothing to show yet.' }) =>
+export const Empty = ({ children = t('Nothing to show yet.') }) =>
   <p className="empty">{children}</p>;
 
 export const Notice = ({ children, copy = false }) =>
@@ -25,7 +26,7 @@ export const Copy = ({ children }) => <p className="copy">{children}</p>;
 
 export function ErrorBox({ error }) {
   if (!error) return null;
-  return <p className="message" role="alert">{error.message || UNAVAILABLE}</p>;
+  return <p className="message" role="alert">{t(error.message || UNAVAILABLE)}</p>;
 }
 
 export function PageHead({ title, subtitle }) {

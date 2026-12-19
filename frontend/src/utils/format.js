@@ -1,19 +1,21 @@
+import { t, locale } from '../i18n/language.js';
+
 /** "IN_PROGRESS" -> "In Progress" */
 export const human = value =>
-  String(value ?? '')
+  t(String(value ?? '')
     .replace(/_/g, ' ')
     .toLowerCase()
-    .replace(/\b\w/g, character => character.toUpperCase());
+    .replace(/\b\w/g, character => character.toUpperCase()));
 
 export const person = user => user
   ? user.name ||
     [user.first_name, user.last_name].filter(Boolean).join(' ') ||
     user.email ||
-    'Campus member'
-  : 'Not assigned';
+    t('Campus member')
+  : t('Not assigned');
 
 export const date = value => value
-  ? new Intl.DateTimeFormat('en-GB', {
+  ? new Intl.DateTimeFormat(locale(), {
       dateStyle: 'medium',
       timeStyle: 'short'
     }).format(new Date(value))
@@ -31,7 +33,7 @@ export const dayNames = [
 ];
 
 export const istanbulTime = value =>
-  new Intl.DateTimeFormat('en-GB', {
+  new Intl.DateTimeFormat(locale(), {
     timeZone: 'Europe/Istanbul',
     hour: '2-digit',
     minute: '2-digit'
@@ -53,8 +55,8 @@ export function gradeStudentName(student) {
 
 /** "Retake · Conflicts: CSE101" style note used in several tables. */
 export const itemNotes = item => [
-  item.is_retake ? 'Retake' : '',
-  item.conflicts_with.length ? 'Conflicts: ' + item.conflicts_with.join(', ') : ''
+  item.is_retake ? t('Retake') : '',
+  item.conflicts_with.length ? t('Conflicts: ') + item.conflicts_with.join(', ') : ''
 ].filter(Boolean).join(' · ');
 
 export const termLabel = term => `${term.year} ${human(term.season)}`;

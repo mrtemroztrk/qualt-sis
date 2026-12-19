@@ -1,3 +1,4 @@
+import { t, notice, useLanguage } from '../../../../i18n/language.js';
 import { useNavigate } from 'react-router-dom';
 import { Card, Badge, Empty, Notice, Row } from '../../../../components/ui/basic.jsx';
 import Loading from '../../../../components/ui/Loading.jsx';
@@ -13,31 +14,32 @@ const actions = {
 };
 
 export default function Advising() {
+  useLanguage();
   const [state, refresh] = useResource('advising/');
   const { is } = useAuth();
   const student = is('STUDENT');
   const navigate = useNavigate();
   return <Loading state={state} retry={refresh}>{forms =>
-    <Card title={student ? 'Registration status' : 'Forms waiting for your review'}>
+    <Card title={student ? t('Registration status') : t('Forms waiting for your review')}>
       <Row>
-        <button onClick={refresh}>Refresh</button>
+        <button onClick={refresh}>{t("Refresh")}</button>
         <button onClick={() => navigate(student ? '/registration' : '/advisor')}>
-          {student ? 'Open course registration' : 'Open advisor review'}
+          {student ? t('Open course registration') : t('Open advisor review')}
         </button>
       </Row>
-      {!forms.length && <Empty>{student ? 'No current form. Open registration to check term dates.' : 'No pending reviews.'}</Empty>}
+      {!forms.length && <Empty>{student ? t('No current form. Open registration to check term dates.') : t('No pending reviews.')}</Empty>}
       {forms.map(form => <article className="auto-line" key={form.id}>
         <Row>
-          <strong>{!student && form.student + ' · '}{form.term}</strong>
+          <strong>{!student && form.student + ' · '}{notice(form.term)}</strong>
           <Badge value={form.status} />
           {form.urgent && form.status !== 'APPROVED' && !(student && form.status === 'SUBMITTED') &&
-            <span className="auto-state watch">Time sensitive</span>}
+            <span className="auto-state watch">{t("Time sensitive")}</span>}
         </Row>
-        {student && <p>{actions[form.status]}</p>}
+        {student && <p>{t(actions[form.status])}</p>}
         {form.note && <Notice>{form.note}</Notice>}
-        {!form.has_advisor && <Notice>Contact student affairs to arrange an advisor.</Notice>}
-        {form.submitted && <div>Submitted {date(form.submitted)}</div>}
-        <small>Student registration deadline · {date(form.deadline)}</small>
+        {!form.has_advisor && <Notice>{t("Contact student affairs to arrange an advisor.")}</Notice>}
+        {form.submitted && <div>{t("Submitted")} {date(form.submitted)}</div>}
+        <small>{t("Student registration deadline ·")} {date(form.deadline)}</small>
       </article>)}
     </Card>
   }</Loading>;

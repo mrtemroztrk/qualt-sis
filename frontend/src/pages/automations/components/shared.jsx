@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../../i18n/language.js';
 import { useState } from 'react';
 import { request } from '../../../api/client.js';
 import { ErrorBox } from '../../../components/ui/basic.jsx';
@@ -12,6 +13,7 @@ export function useResource(path) {
 }
 
 export function Run({ children, action, disabled, primary = false }) {
+  useLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   async function run() {
@@ -27,7 +29,7 @@ export function Run({ children, action, disabled, primary = false }) {
   }
   return <>
     <button type="button" className={primary ? 'primary' : ''} disabled={busy || disabled} onClick={run}>
-      {busy ? 'Working…' : children}
+      {busy ? t('Working…') : children}
     </button>
     <ErrorBox error={error} />
   </>;

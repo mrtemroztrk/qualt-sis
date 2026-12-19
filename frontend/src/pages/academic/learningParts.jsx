@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { useState } from 'react';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Field from '../../components/forms/Field.jsx';
@@ -10,14 +11,14 @@ import { useRemembered } from '../../context/AppStateContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
 import useLoad from '../../hooks/useLoad.js';
-import { gradeStudentName } from '../../utils/format.js';
+import { human, gradeStudentName } from '../../utils/format.js';
 
 const learningOutcomeFields = () => [
-  F('code', 'Code', 'text', { max: 16 }),
-  F('title', 'Title', 'text', { max: 200 }),
-  F('description', 'Description', 'textarea', { max: 4000 }),
-  num('display_order', 'Display order', { min: 1, value: 1 }),
-  check('is_active', 'Active', true)
+  F('code', t('Code'), 'text', { max: 16 }),
+  F('title', t('Title'), 'text', { max: 200 }),
+  F('description', t('Description'), 'textarea', { max: 4000 }),
+  num('display_order', t('Display order'), { min: 1, value: 1 }),
+  check('is_active', t('Active'), true)
 ];
 
 /** Weighted links from a course learning outcome to program outcomes. */
@@ -35,7 +36,7 @@ async function editProgramLinks(editor, outcome, course) {
   links.forEach(link => { initial['po_' + link.program_outcome] = link.weight; });
 
   editor(
-    'Program outcome links - ' + outcome.code,
+    t('Program outcome links - ') + outcome.code,
     programs.map(program => num(
       'po_' + program.id,
       `${program.code} - ${program.title}`,
@@ -48,31 +49,32 @@ async function editProgramLinks(editor, outcome, course) {
         .filter(link => link.weight != null && link.weight !== '')
     }),
     {
-      notice: 'Weights are relative and may be different from 100% in total.',
-      submit: 'Save links'
+      notice: t('Weights are relative and may be different from 100% in total.'),
+      submit: t('Save links')
     }
   );
 }
 
 function CourseOutcomes({ course, courseId, refresh, version }) {
+  useLanguage();
   const { editor } = useDialog();
   const state = useLoad(() => all(`/api/learning-outcomes/manage/courses/${courseId}/`), [courseId, version]);
 
   return (
     <Loading state={state} retry={refresh}>
       {outcomes => (
-        <Card title="Learning outcomes">
+        <Card title={t("Learning outcomes")}>
           <ActionButton
             className="primary"
             onClick={() => editor(
-              'New learning outcome',
+              t('New learning outcome'),
               learningOutcomeFields(),
               {},
               values => request(`/api/learning-outcomes/manage/courses/${courseId}/`, 'POST', values),
               { after: refresh }
             )}
           >
-            Add learning outcome
+            {t("Add learning outcome")}
           </ActionButton>
 
           {outcomes.map(outcome => (
@@ -80,16 +82,16 @@ function CourseOutcomes({ course, courseId, refresh, version }) {
               <p className="copy">{outcome.description}</p>
               {!outcome.is_active && <Badge value="Inactive" />}
               <ActionButton onClick={() => editor(
-                'Edit learning outcome',
+                t('Edit learning outcome'),
                 learningOutcomeFields(),
                 outcome,
                 values => request(`/api/learning-outcomes/manage/${outcome.id}/`, 'PATCH', values),
                 { after: refresh }
               )}>
-                Edit
+                {t("Edit")}
               </ActionButton>
               <ActionButton onClick={() => editProgramLinks(editor, outcome, course)}>
-                Program outcome links
+                {t("Program outcome links")}
               </ActionButton>
             </Card>
           ))}
@@ -114,13 +116,14 @@ const courseLabel = course =>
 
 /** ADMIN only: narrow courses (or their sections) by type and department. */
 export function CourseFilters({ kind, setKind, department, setDepartment }) {
+  useLanguage();
   const state = useLoad(() => all('/api/departments/'), []);
   const departments = state.data || [];
 
   return (
     <div className="toolbar">
       <Field
-        field={choice('kind', 'Course type', KIND_FILTERS, { required: false })}
+        field={choice('kind', t('Course type'), KIND_FILTERS, { required: false })}
         value={kind}
         onChange={value => {
           setKind(value || 'ALL');
@@ -128,8 +131,8 @@ export function CourseFilters({ kind, setKind, department, setDepartment }) {
         }}
       />
       <Field
-        field={choice('department', 'Department', [
-          ['ALL', 'All departments'],
+        field={choice('department', t('Department'), [
+          ['ALL', t('All departments')],
           ...departments.map(row => [row.id, `${row.code} · ${row.name}`])
         ], { required: false })}
         value={department || 'ALL'}
@@ -142,6 +145,7 @@ export function CourseFilters({ kind, setKind, department, setDepartment }) {
 
 /** HEAD/ADMIN: pick a course and manage its learning outcomes. */
 export function CourseManager() {
+  useLanguage();
   const { is } = useAuth();
   const isAdmin = is('ADMIN');
   const [courseId, setCourseId] = useRemembered('learningCourseId', '');
@@ -160,7 +164,7 @@ export function CourseManager() {
 
   return (
     <>
-      <h2>Course learning outcomes</h2>
+      <h2>{t("Course learning outcomes")}</h2>
       {isAdmin && (
         <CourseFilters
           kind={kind}
@@ -172,7 +176,7 @@ export function CourseManager() {
       <Loading state={state} retry={refresh}>
         {courses => {
           if (!courses.length) {
-            return <Empty>{isAdmin ? 'No courses match these filters.' : 'No manageable courses are available.'}</Empty>;
+            return <Empty>{isAdmin ? t('No courses match these filters.') : t('No manageable courses are available.')}</Empty>;
           }
 
           // Keep the chosen course while it is in the list, else open the first one.
@@ -190,16 +194,16 @@ export function CourseManager() {
                 }}
               >
                 <Field
-                  field={choice('course', 'Course', courses.map(row => [row.id, courseLabel(row)]))}
+                  field={choice('course', t('Course'), courses.map(row => [row.id, courseLabel(row)]))}
                   value={choiceValue ?? String(course.id)}
                   onChange={setChoiceValue}
                 />
-                <button className="primary" type="submit">Open course</button>
+                <button className="primary" type="submit">{t("Open course")}</button>
               </form>
               <p className="muted">
                 {course.kind === 'ELECTIVE'
-                  ? 'Elective · may link to any department\'s program outcomes'
-                  : `Mandatory · ${course.department_name || 'No department'}`}
+                  ? t('Elective · may link to any department\'s program outcomes')
+                  : `${t("Mandatory · ")}${course.department_name || t('No department')}`}
               </p>
 
               <div>
@@ -215,6 +219,7 @@ export function CourseManager() {
 
 /** Component x learning outcome weights for one section, plus scores. */
 export function SectionMatrix({ sectionId, managed = false, onBack }) {
+  useLanguage();
   const { editor } = useDialog();
   const scope = managed ? 'manage' : 'teaching';
 
@@ -231,15 +236,15 @@ export function SectionMatrix({ sectionId, managed = false, onBack }) {
       {({ matrix, scores }) => (
         <>
           <Card title={`${matrix.section.course_code} - ${matrix.section.course_name}`}>
-            <p>{`Section ${matrix.section.number}`}</p>
-            <button type="button" onClick={onBack}>Back to sections</button>
+            <p>{`${t("Section ")}${matrix.section.number}`}</p>
+            <button type="button" onClick={onBack}>{t("Back to sections")}</button>
           </Card>
 
           {matrix.components.map(component => (
             <Card key={component.id} title={component.name}>
-              <p className="muted">{`${component.kind} - ${component.weight}%`}</p>
+              <p className="muted">{`${human(component.kind)} - ${component.weight}%`}</p>
               <ActionButton onClick={() => editor(
-                'Learning outcome links - ' + component.name,
+                t('Learning outcome links - ') + component.name,
                 matrix.learning_outcomes.map(outcome => num(
                   'lo_' + outcome.id,
                   `${outcome.code} - ${outcome.title}`,
@@ -254,17 +259,17 @@ export function SectionMatrix({ sectionId, managed = false, onBack }) {
                     .map(outcome => ({ learning_outcome: outcome.id, weight: values['lo_' + outcome.id] }))
                     .filter(link => link.weight != null && link.weight !== '')
                 }),
-                { notice: 'Relative weights describe how much this component measures each outcome.' }
+                { notice: t('Relative weights describe how much this component measures each outcome.') }
               )}>
-                Edit component links
+                {t("Edit component links")}
               </ActionButton>
             </Card>
           ))}
 
           {scores && (
-            <Card title="Learning outcome scores">
+            <Card title={t("Learning outcome scores")}>
               <DataTable
-                headers={['Student', ...scores.learning_outcomes.map(outcome => outcome.code)]}
+                headers={[t('Student'), ...scores.learning_outcomes.map(outcome => outcome.code)]}
                 rows={scores.students.map(student => [
                   gradeStudentName(student),
                   ...scores.learning_outcomes.map(outcome => student.scores[String(outcome.id)] ?? '-')
@@ -280,16 +285,17 @@ export function SectionMatrix({ sectionId, managed = false, onBack }) {
 
 /** Program outcome scores of one student. */
 export function LearningProfile({ profile }) {
+  useLanguage();
   return (
     <>
       <p className="muted">
-        {`${profile.student.student_no || 'Student'} - Department ${profile.student.department || '-'}`}
+        {`${profile.student.student_no || t('Student')}${t(" - Department ")}${profile.student.department || '-'}`}
       </p>
       {profile.program_outcomes.map(outcome => (
         <Card key={outcome.id ?? outcome.code} title={`${outcome.code} - ${outcome.title}`}>
-          <p>{outcome.score == null ? 'No score yet.' : `Score: ${outcome.score}`}</p>
+          <p>{outcome.score == null ? t('No score yet.') : `${t("Score: ")}${outcome.score}`}</p>
           {outcome.courses?.length > 0 && (
-            <DataTable headers={['Contributing course']} rows={outcome.courses.map(course => [course])} />
+            <DataTable headers={[t('Contributing course')]} rows={outcome.courses.map(course => [course])} />
           )}
         </Card>
       ))}
@@ -304,21 +310,22 @@ export function MyLearningProfile() {
 
 /** HEAD/ADMIN: list of students with a link to their PO profile. */
 export function StudentProfiles() {
+  useLanguage();
   const { openModal } = useDialog();
 
   const open = async id => {
     const profile = await request(`/api/learning-outcomes/students/${id}/`);
-    openModal('Program outcome profile', <LearningProfile profile={profile} />);
+    openModal(t('Program outcome profile'), <LearningProfile profile={profile} />);
   };
 
   return (
-    <Card title="Student program profiles">
+    <Card title={t("Student program profiles")}>
       <Paged
         path="/api/learning-outcomes/students/"
         render={student => (
           <Card title={gradeStudentName(student)}>
-            <p className="muted">{`${student.email} - ${student.department_name || 'No department'}`}</p>
-            <ActionButton onClick={() => open(student.id)}>Open profile</ActionButton>
+            <p className="muted">{`${student.email} - ${student.department_name || t('No department')}`}</p>
+            <ActionButton onClick={() => open(student.id)}>{t("Open profile")}</ActionButton>
           </Card>
         )}
       />

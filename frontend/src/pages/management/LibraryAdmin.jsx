@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
 import { Badge, Card, PageHead, Tabs } from '../../components/ui/basic.jsx';
@@ -8,32 +9,33 @@ import { useDialog } from '../../context/DialogContext.jsx';
 import { date } from '../../utils/format.js';
 
 const roomFields = () => [
-  F('name', 'Room name', 'text', { max: 80 }),
-  F('location', 'Location', 'text', { max: 160 }),
-  check('is_active', 'Active', true)
+  F('name', t('Room name'), 'text', { max: 80 }),
+  F('location', t('Location'), 'text', { max: 160 }),
+  check('is_active', t('Active'), true)
 ];
 
 function RoomsTab() {
+  useLanguage();
   const { editor } = useDialog();
 
   return (
     <>
       <ActionButton
         className="primary"
-        onClick={() => editor('New study room', roomFields(), {},
+        onClick={() => editor(t('New study room'), roomFields(), {},
           values => request('/api/library/admin/rooms/', 'POST', values))}
       >
-        Add room
+        {t("Add room")}
       </ActionButton>
 
       <Paged
         path="/api/library/admin/rooms/"
         render={room => (
           <Card title={room.name}>
-            <p>{`${room.location || 'No location'} · ` + (room.is_active ? 'Active' : 'Inactive')}</p>
-            <ActionButton onClick={() => editor('Edit study room', roomFields(), room,
+            <p>{`${room.location || t('No location')} · ` + (room.is_active ? t('Active') : t('Inactive'))}</p>
+            <ActionButton onClick={() => editor(t('Edit study room'), roomFields(), room,
               values => request(`/api/library/admin/rooms/${room.id}/`, 'PATCH', values))}>
-              Edit room
+              {t("Edit room")}
             </ActionButton>
           </Card>
         )}
@@ -43,6 +45,7 @@ function RoomsTab() {
 }
 
 function ReservationsTab() {
+  useLanguage();
   const { editor } = useDialog();
 
   return (
@@ -51,21 +54,21 @@ function ReservationsTab() {
       render={reservation => (
         <Card title={reservation.room_name}>
           <p>
-            {`${reservation.student_name || 'Student'} · ` +
-              `${reservation.student_no || 'No student number'} · Account ${reservation.student}`}
+            {`${reservation.student_name || t('Student')} · ` +
+              `${reservation.student_no || t('No student number')}${t(" · Account ")}${reservation.student}`}
           </p>
           <p>{`${date(reservation.starts_at)} – ${date(reservation.ends_at)}`}</p>
           <Badge value={reservation.status} />
           {reservation.cancellation_reason && <p>{reservation.cancellation_reason}</p>}
           {reservation.can_cancel && (
             <ActionButton onClick={() => editor(
-              'Cancel reservation',
-              [F('reason', 'Reason', 'textarea', { max: 500 })],
+              t('Cancel reservation'),
+              [F('reason', t('Reason'), 'textarea', { max: 500 })],
               {},
               values => request(`/api/library/admin/reservations/${reservation.id}/cancel/`, 'POST', values),
-              { submit: 'Cancel reservation' }
+              { submit: t('Cancel reservation') }
             )}>
-              Cancel reservation
+              {t("Cancel reservation")}
             </ActionButton>
           )}
         </Card>
@@ -75,6 +78,7 @@ function ReservationsTab() {
 }
 
 function BansTab() {
+  useLanguage();
   const { editor, confirmAction } = useDialog();
 
   return (
@@ -82,38 +86,38 @@ function BansTab() {
       <ActionButton
         className="primary"
         onClick={() => editor(
-          'Restrict library reservations',
+          t('Restrict library reservations'),
           [
-            num('student', 'Student account number', { min: 1 }),
-            F('reason', 'Reason', 'textarea', { max: 500 })
+            num('student', t('Student account number'), { min: 1 }),
+            F('reason', t('Reason'), 'textarea', { max: 500 })
           ],
           {},
           values => request('/api/library/admin/bans/', 'POST', values),
           {
-            notice: 'Existing future reservations for this student will also be cancelled.',
-            submit: 'Apply restriction'
+            notice: t('Existing future reservations for this student will also be cancelled.'),
+            submit: t('Apply restriction')
           }
         )}
       >
-        Add restriction
+        {t("Add restriction")}
       </ActionButton>
 
       <Paged
         path="/api/library/admin/bans/"
         render={restriction => (
-          <Card title={restriction.student_name || 'Student account ' + restriction.student}>
+          <Card title={restriction.student_name || t('Student account ') + restriction.student}>
             <p>
               {`${restriction.student_no || '—'} · ` +
-                (restriction.is_active ? 'Active restriction' : 'Lifted')}
+                (restriction.is_active ? t('Active restriction') : t('Lifted'))}
             </p>
             <p className="copy">{restriction.reason}</p>
             {restriction.is_active && (
               <ActionButton onClick={() => confirmAction(
-                'Lift restriction?',
-                'This student will be able to reserve rooms again.',
+                t('Lift restriction?'),
+                t('This student will be able to reserve rooms again.'),
                 () => request(`/api/library/admin/bans/${restriction.id}/lift/`, 'POST', {})
               )}>
-                Lift restriction
+                {t("Lift restriction")}
               </ActionButton>
             )}
           </Card>
@@ -124,13 +128,14 @@ function BansTab() {
 }
 
 export default function LibraryAdmin() {
+  useLanguage();
   const [tab, setTab] = useRemembered('libraryAdminTab', 'rooms');
 
   return (
     <>
-      <PageHead title="Library management" subtitle="Study rooms, reservations and booking restrictions." />
+      <PageHead title={t("Library management")} subtitle={t("Study rooms, reservations and booking restrictions.")} />
       <Tabs
-        items={[['rooms', 'Rooms'], ['reservations', 'Reservations'], ['bans', 'Restrictions']]}
+        items={[['rooms', t('Rooms')], ['reservations', t('Reservations')], ['bans', t('Restrictions')]]}
         selected={tab}
         onChange={setTab}
       />

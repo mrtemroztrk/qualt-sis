@@ -1,4 +1,6 @@
+import { t, useLanguage } from '../../../i18n/language.js';
 const paths = {
+  study: 'M4 3h16v18H4z M8 8h8 M8 13l3 3 5-6',
   inbox: 'M3 4h18v16H3z M3 12h5l2 3h4l2-3h5',
   digest: 'M5 3h14v18H5z M8 8h8M8 12h8M8 16h5',
   progress: 'M3 3v18h18 M7 16l4-6 4 3 6-8',
@@ -15,14 +17,15 @@ const paths = {
 };
 
 export default function AutomationCard({ tool, open, pinned, toggle }) {
+  useLanguage();
   return <article className={'tool-card tone-' + tool.group}>
     <button className="tool-open" onClick={() => open(tool.id)} aria-label={tool.title}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[tool.id]} /></svg>
       <strong>{tool.title}</strong>
       <span>{tool.text}</span>
     </button>
-    <button className="tool-star" aria-pressed={pinned} aria-label={'Favorite ' + tool.title}
-      title={pinned ? 'Remove favorite' : 'Add favorite'} onClick={() => toggle(tool.id)}>
+    <button className="tool-star" aria-pressed={pinned} aria-label={t('Favorite ') + tool.title}
+      title={pinned ? t('Remove favorite') : t('Add favorite')} onClick={() => toggle(tool.id)}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L3 10l6-1z" /></svg>
     </button>
   </article>;

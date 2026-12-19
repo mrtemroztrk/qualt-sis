@@ -10,7 +10,10 @@ export default function ActionButton({ onClick, className = '', disabled = false
   const [error, setError] = useState(null);
   const mounted = useRef(true);
 
-  useEffect(() => () => { mounted.current = false; }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const run = async () => {
     if (busy || disabled) return;

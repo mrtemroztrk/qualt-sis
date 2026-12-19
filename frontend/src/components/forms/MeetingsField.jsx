@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import Field from './Field.jsx';
 import { F, choice, newMeeting, opt } from './fields.js';
 import { dayNames } from '../../utils/format.js';
@@ -13,6 +14,7 @@ const meetingSpecs = [
 
 /** Editable list of weekly meeting times for a course section. */
 export default function MeetingsField({ value, onChange }) {
+  useLanguage();
   const update = (key, name, fieldValue) =>
     onChange(value.map(meeting =>
       meeting.key === key ? { ...meeting, [name]: fieldValue } : meeting
@@ -20,7 +22,7 @@ export default function MeetingsField({ value, onChange }) {
 
   return (
     <section className="card">
-      <h2>Weekly meetings</h2>
+      <h2>{t("Weekly meetings")}</h2>
 
       {value.map(meeting => (
         <div className="meeting" key={meeting.key}>
@@ -38,13 +40,13 @@ export default function MeetingsField({ value, onChange }) {
             type="button"
             onClick={() => onChange(value.filter(item => item.key !== meeting.key))}
           >
-            Remove meeting
+            {t("Remove meeting")}
           </button>
         </div>
       ))}
 
       <button type="button" onClick={() => onChange([...value, newMeeting()])}>
-        Add meeting
+        {t("Add meeting")}
       </button>
     </section>
   );

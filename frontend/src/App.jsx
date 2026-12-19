@@ -7,6 +7,7 @@ import { useAuth } from './context/AuthContext.jsx';
 import { DialogProvider } from './context/DialogContext.jsx';
 import { PageProvider } from './context/PageContext.jsx';
 import { PAGES, canOpen } from './navigation.js';
+import TourProvider from './tours/TourProvider.jsx';
 
 function SignedInApp() {
   const { is } = useAuth();
@@ -33,21 +34,19 @@ function SignedInApp() {
 export default function App() {
   const { phase, sessionKey } = useAuth();
 
+  if (phase !== 'app') return <><Header /><LoginPage /></>;
+
+  // A new key per sign-in resets the tour and every page on sign-out.
   return (
-    <>
+    <TourProvider key={sessionKey}>
       <Header />
-      {phase === 'app'
-        ? (
-          // A new key per sign-in resets every page state on sign-out.
-          <AppStateProvider key={sessionKey}>
-            <PageProvider>
-              <DialogProvider>
-                <SignedInApp />
-              </DialogProvider>
-            </PageProvider>
-          </AppStateProvider>
-        )
-        : <LoginPage />}
-    </>
+      <AppStateProvider>
+        <PageProvider>
+          <DialogProvider>
+            <SignedInApp />
+          </DialogProvider>
+        </PageProvider>
+      </AppStateProvider>
+    </TourProvider>
   );
 }

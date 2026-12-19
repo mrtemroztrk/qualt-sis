@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../../../i18n/language.js';
 import { useState } from 'react';
 import { request } from '../../../../api/client.js';
 import { Card, Empty, Notice } from '../../../../components/ui/basic.jsx';
@@ -5,9 +6,10 @@ import Loading from '../../../../components/ui/Loading.jsx';
 import { base, Run, useResource } from '../../components/shared.jsx';
 
 function Policy({ policy }) {
+  useLanguage();
   const [form, setForm] = useState(policy);
   const [saved, setSaved] = useState(false);
-  const fields = [['risk', 'Risk below (%)'], ['target', 'Target (%)'], ['minimum', 'Minimum assessments']];
+  const fields = [['risk', t('Risk below (%)')], ['target', t('Target (%)')], ['minimum', t('Minimum assessments')]];
   return <Card title={policy.name}>
     <div className="auto-grid">
       {fields.map(([field, label]) => <label key={field}>{label}
@@ -20,10 +22,10 @@ function Policy({ policy }) {
     <Run primary action={async () => {
       await request(base + 'policies/', 'PUT', form);
       setSaved(true);
-    }}>Save thresholds</Run>
-    {saved && <Notice>Saved. The next academic review will use these thresholds.</Notice>}
-    <h3>Program outcomes without an active LO</h3>
-    {policy.gaps.length ? policy.gaps.map(gap => <p key={gap}>{gap}</p>) : <Empty>No gaps found.</Empty>}
+    }}>{t("Save thresholds")}</Run>
+    {saved && <Notice>{t("Saved. The next academic review will use these thresholds.")}</Notice>}
+    <h3>{t("Program outcomes without an active LO")}</h3>
+    {policy.gaps.length ? policy.gaps.map(gap => <p key={gap}>{gap}</p>) : <Empty>{t("No gaps found.")}</Empty>}
   </Card>;
 }
 

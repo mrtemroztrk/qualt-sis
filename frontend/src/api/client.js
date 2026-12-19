@@ -1,3 +1,4 @@
+import { t } from '../i18n/language.js';
 import { human } from '../utils/format.js';
 import {
   current,
@@ -16,7 +17,7 @@ export const UNAVAILABLE =
 
 /** Flattens DRF error payloads into readable text. */
 export function messages(value) {
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return t(value);
   if (Array.isArray(value)) return value.map(messages).join('\n');
 
   if (value && typeof value === 'object') {

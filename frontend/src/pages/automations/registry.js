@@ -1,3 +1,5 @@
+import { t } from '../../i18n/language.js';
+import StudyPlan from './planning/study_plan/StudyPlan.jsx';
 import Progress from './academic/early_warning/Progress.jsx';
 import Revision from './academic/revision_planner/Revision.jsx';
 import Inbox from './notifications/inbox/Inbox.jsx';
@@ -22,6 +24,7 @@ export function toolsFor(role) {
   const teacher = role === 'INSTRUCTOR' || role === 'HEAD';
   const manager = role === 'HEAD' || admin;
   return [
+    student && { id: "study", group: "planning", title: "Daily plan", text: "Find time to study before exams.", page: StudyPlan },
     { id: 'inbox', group: 'updates', title: 'Inbox', text: 'Check reminders and recent decisions.', page: Inbox },
     !admin && { id: 'digest', group: 'updates', title: 'Weekly digest',
       text: 'See what is coming up this week.', page: Digest },
@@ -47,5 +50,5 @@ export function toolsFor(role) {
       text: 'Set targets and review unmapped outcomes.', page: Policies },
     admin && { id: 'runs', group: 'operations', title: 'Run history',
       text: 'Inspect scheduled tasks and start a new run.', page: History },
-  ].filter(Boolean);
+  ].filter(Boolean).map(tool => ({ ...tool, title: t(tool.title), text: t(tool.text) }));
 }

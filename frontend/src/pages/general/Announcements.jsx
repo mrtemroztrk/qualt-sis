@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
 import { PageHead, Tabs } from '../../components/ui/basic.jsx';
@@ -8,6 +9,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
 
 export default function Announcements() {
+  useLanguage();
   const { is } = useAuth();
   const { editor } = useDialog();
   const [tab, setTab] = useRemembered('announcementTab', 'official');
@@ -19,12 +21,12 @@ export default function Announcements() {
   return (
     <>
       <PageHead
-        title="Announcements"
-        subtitle="Official notices and student conversations, kept separate."
+        title={t("Announcements")}
+        subtitle={t("Official notices and student conversations, kept separate.")}
       />
 
       <Tabs
-        items={[['official', 'Official'], ['student', 'Student community'], ['mine', 'My posts']]}
+        items={[['official', t('Official')], ['student', t('Student community')], ['mine', t('My posts')]]}
         selected={tab}
         onChange={setTab}
       />
@@ -33,13 +35,13 @@ export default function Announcements() {
         <ActionButton
           className="primary"
           onClick={() => editor(
-            'New announcement',
+            t('New announcement'),
             postFields(),
             {},
             values => request(`/api/announcements/${channel}/`, 'POST', values)
           )}
         >
-          New announcement
+          {t("New announcement")}
         </ActionButton>
       )}
 

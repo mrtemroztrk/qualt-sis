@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Loading from '../../components/ui/Loading.jsx';
 import { Badge, Card } from '../../components/ui/basic.jsx';
@@ -6,12 +7,13 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
 import useLoad from '../../hooks/useLoad.js';
 import { date } from '../../utils/format.js';
-import { AUDIT, Conditions, conditionFields } from './shared.jsx';
+import { audit, Conditions, conditionFields } from './shared.jsx';
 
 export const openSharingDetail = (dialog, id) =>
-  dialog.openModal('Sharing proposal', <SharingDetail id={id} />);
+  dialog.openModal(t('Sharing proposal'), <SharingDetail id={id} />);
 
 export default function SharingDetail({ id }) {
+  useLanguage();
   const { editor, confirmAction } = useDialog();
   const { user, is } = useAuth();
   const state = useLoad(() => request(`/api/feedback/sharing-requests/${id}/`), [id]);
@@ -25,66 +27,66 @@ export default function SharingDetail({ id }) {
 
         return (
           <>
-            <p className="notice">{proposal.department_name || 'Awaiting department assignment'}</p>
+            <p className="notice">{proposal.department_name || t('Awaiting department assignment')}</p>
             <h3>{proposal.feedback_title}</h3>
             <Badge value={proposal.state} />
-            <p className="notice">{AUDIT}</p>
+            <p className="notice">{audit()}</p>
 
-            <Card title="Original feedback">
+            <Card title={t("Original feedback")}>
               <p className="copy">{proposal.feedback_body}</p>
             </Card>
 
-            <Card title="Instructor introduction">
-              <p className="copy">{proposal.introduction || 'No introduction.'}</p>
+            <Card title={t("Instructor introduction")}>
+              <p className="copy">{proposal.introduction || t('No introduction.')}</p>
             </Card>
 
             {proposal.poll_question && (
-              <Card title="Proposed poll">
+              <Card title={t("Proposed poll")}>
                 <p>{proposal.poll_question}</p>
                 {proposal.poll_options.map((option, index) => (
                   <p key={index}>{`${index + 1}. ${option}`}</p>
                 ))}
-                <p className="muted">{'Closes ' + date(proposal.poll_closes_at)}</p>
+                <p className="muted">{t('Closes ') + date(proposal.poll_closes_at)}</p>
               </Card>
             )}
 
             <Conditions
               data={proposal.conditions}
-              title={proposal.state === 'PUBLISHED' ? 'Published conditions' : 'Instructor proposal'}
+              title={proposal.state === 'PUBLISHED' ? t('Published conditions') : t('Instructor proposal')}
             />
 
             {proposal.student_conditions && (
-              <Conditions data={proposal.student_conditions} title="Student’s accepted conditions" />
+              <Conditions data={proposal.student_conditions} title={t("Student’s accepted conditions")} />
             )}
 
             <div className="row">
               {isStudentOwner && proposal.state === 'PENDING' && (
                 <>
                   <ActionButton onClick={() => confirmAction(
-                    'Reject sharing?',
-                    'Your private conversation will remain available.',
+                    t('Reject sharing?'),
+                    t('Your private conversation will remain available.'),
                     () => request(base + 'respond/', 'POST', { action: 'reject' })
                   )}>
-                    Reject
+                    {t("Reject")}
                   </ActionButton>
 
                   <ActionButton onClick={() => confirmAction(
-                    'Approve this proposal?',
-                    'Approve the exact original text, introduction, poll and permissions ' +
-                      'shown above. The instructor must still publish it.',
+                    t('Approve this proposal?'),
+                    t('Approve the exact original text, introduction, poll and permissions ') +
+                      t('shown above. The instructor must still publish it.'),
                     () => request(base + 'respond/', 'POST', { action: 'approve' })
                   )}>
-                    Approve
+                    {t("Approve")}
                   </ActionButton>
 
                   <ActionButton onClick={() => editor(
-                    'Your sharing conditions',
+                    t('Your sharing conditions'),
                     conditionFields(),
                     proposal.conditions,
                     values => request(base + 'respond/', 'POST', { action: 'counter', conditions: values }),
-                    { notice: AUDIT, submit: 'Send conditions' }
+                    { notice: audit(), submit: t('Send conditions') }
                   )}>
-                    Propose conditions
+                    {t("Propose conditions")}
                   </ActionButton>
                 </>
               )}
@@ -93,12 +95,12 @@ export default function SharingDetail({ id }) {
                 <ActionButton
                   className="primary"
                   onClick={() => confirmAction(
-                    'Publish this discussion?',
-                    'Publish using the student’s exact accepted conditions shown above.',
+                    t('Publish this discussion?'),
+                    t('Publish using the student’s exact accepted conditions shown above.'),
                     () => request(base + 'publish/', 'POST', { accept_conditions: true })
                   )}
                 >
-                  Accept conditions and publish
+                  {t("Accept conditions and publish")}
                 </ActionButton>
               )}
 
@@ -107,13 +109,13 @@ export default function SharingDetail({ id }) {
                 <ActionButton
                   className="danger"
                   onClick={() => confirmAction(
-                    'Withdraw sharing?',
-                    'The discussion will no longer be shared and cannot be republished. ' +
-                      'Private replies remain available. Administrators retain audit access.',
+                    t('Withdraw sharing?'),
+                    t('The discussion will no longer be shared and cannot be republished. ') +
+                      t('Private replies remain available. Administrators retain audit access.'),
                     () => request(base + 'withdraw/', 'POST', {})
                   )}
                 >
-                  Withdraw sharing
+                  {t("Withdraw sharing")}
                 </ActionButton>
               )}
             </div>

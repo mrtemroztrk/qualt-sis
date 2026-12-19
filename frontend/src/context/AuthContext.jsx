@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../i18n/language.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UNAVAILABLE, request } from '../api/client.js';
@@ -30,6 +31,7 @@ async function authenticate(email, password) {
  * phase is 'login', 'change' or 'app'.
  */
 export function AuthProvider({ children }) {
+  useLanguage();
   const [phase, setPhase] = useState('login');
   const [user, setUser] = useState(null);
   const [message, setMessage] = useState('');
@@ -54,7 +56,7 @@ export function AuthProvider({ children }) {
     session.user = await request('/api/auth/me/');
 
     if (session.user.must_change_password) {
-      signOut('Please sign in and change your temporary password.');
+      signOut(t('Please sign in and change your temporary password.'));
       return;
     }
 
@@ -85,13 +87,13 @@ export function AuthProvider({ children }) {
         await start();
       }
     } catch (error) {
-      signOut(error.status === 401 ? 'The email or password is incorrect.' : error.message);
+      signOut(error.status === 401 ? t('The email or password is incorrect.') : error.message);
     }
   }, [start, signOut]);
 
   const changePassword = useCallback(async (newPassword, confirmation) => {
     if (newPassword !== confirmation) {
-      setMessage('The passwords do not match.');
+      setMessage(t('The passwords do not match.'));
       return;
     }
 
@@ -114,7 +116,7 @@ export function AuthProvider({ children }) {
       await start();
     } catch (error) {
       if (changed) {
-        signOut('Your password was updated. Please sign in with your new password.');
+        signOut(t('Your password was updated. Please sign in with your new password.'));
       } else {
         setMessage(error.message);
       }
@@ -138,8 +140,8 @@ export function AuthProvider({ children }) {
     sessionKey,
     loginText: phase === 'change'
       ? {
-          title: 'Change your password',
-          subtitle: 'Please replace your temporary password to continue.'
+          title: t('Change your password'),
+          subtitle: t('Please replace your temporary password to continue.')
         }
       : LOGIN_TEXT,
     login,

@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import Field from '../forms/Field.jsx';
 import Loading from '../ui/Loading.jsx';
 import { Empty } from '../ui/basic.jsx';
@@ -12,19 +13,20 @@ const termQuery = term => '?term=' + encodeURIComponent(term);
  * for the selected term. The choice is shared by every page.
  */
 export default function TermGate({ children }) {
+  useLanguage();
   const { ensureTerms, terms, selectedTerm, setSelectedTerm } = useAppState();
   const state = useLoad(ensureTerms, []);
 
   return (
     <Loading state={state}>
       {() => {
-        if (!terms.length) return <Empty>No academic terms have been published yet.</Empty>;
+        if (!terms.length) return <Empty>{t("No academic terms have been published yet.")}</Empty>;
 
         return (
           <>
             <div className="toolbar">
               <Field
-                field={choice('term', 'Academic term', termOptions(terms))}
+                field={choice('term', t('Academic term'), termOptions(terms))}
                 value={selectedTerm}
                 onChange={setSelectedTerm}
               />
