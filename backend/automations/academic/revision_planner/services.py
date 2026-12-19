@@ -47,11 +47,13 @@ def groups(exams, student=None):
 
 
 def remind():
+    count = 0
     now = timezone.now()
     exams = Exam.objects.filter(
         starts_at__gt=now, starts_at__lte=now + timedelta(days=7),
     ).select_related("component__section__course", "component__section__term")
     for exam, target, students, scores in groups(exams):
+        count += 1
         part = exam.component
         key = f"revision:{exam.pk}:{exam.starts_at.timestamp()}"
         name = f"{part.section.course.code} · {part.name}"
@@ -61,3 +63,4 @@ def remind():
         for pk in students:
             if any(row["priority"] for row in review_rows(exam, scores, target, pk)):
                 notify(pk, key, f"{name} · Open your revision plan to see topics to revisit this week.")
+    return count

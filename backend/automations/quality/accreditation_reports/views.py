@@ -17,7 +17,8 @@ def sections(request):
         visible = Section.objects.filter(pk__in=student_section_ids(request.user)).select_related("course", "term")
     else:
         visible = staff_sections(request.user)
-    return Response([{"id": s.pk, "name": str(s)} for s in visible.order_by("-term__registration_start", "course__code", "number")])
+    return Response([{"id": s.pk, "name": str(s), "teaches": teaches(request.user, s)}
+                     for s in visible.order_by("-term__registration_start", "course__code", "number")])
 
 
 @api_view(["GET"])

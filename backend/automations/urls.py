@@ -3,17 +3,24 @@ from django.urls import path
 from .academic.early_warning import views as progress
 from .academic.revision_planner import views as revision
 from .notifications.inbox import views as inbox
+from .notifications.weekly_digest import views as digest
+from .operations.history import views as runs
 from .planning.exam_calendar import export, views as calendar
 from .planning.exam_conflicts import views as conflicts
 from .planning.registration_tracker import views as advising
 from .planning.waitlist import views as waitlist
 from .quality.academic_checks import views as checks
 from .quality.accreditation_reports import views as reports
+from .quality.curriculum_matrix import views as matrix
 from .teaching.syllabus_import import views as syllabus
 
 app_name = "automations"
 urlpatterns = [
     path("inbox/", inbox.inbox),
+    path("digest/", digest.digest),
+    path("matrix/", matrix.coverage),
+    path("runs/", runs.history),
+    path("runs/<slug:key>/", runs.start),
     path("progress/", progress.progress),
     path("policies/", checks.policies),
     path("sections/", reports.sections),

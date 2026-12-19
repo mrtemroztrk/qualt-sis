@@ -93,5 +93,8 @@ def assess(student):
 
 
 def monitor():
+    count = 0
     for student in User.objects.filter(role="STUDENT", is_active=True).iterator():
+        count += 1
         assess(student)
+    return count

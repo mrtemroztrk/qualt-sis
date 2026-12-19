@@ -1,9 +1,12 @@
 """Configuration checks and grading reminders use the last approved roster."""
 from datetime import timedelta
 
+from django.db.models import Q
 from django.utils import timezone
 
+from accounts.models import User
 from grades.services import graded_students, weight_total
+from learning_outcomes.models import OutcomeLink
 from program_outcomes.models import ProgramOutcome
 from automations.notifications.inbox.services import notify
 
@@ -37,11 +40,21 @@ def checks(section):
 def gaps(department_id):
     return ProgramOutcome.objects.filter(
         department_id=department_id, is_active=True,
-    ).exclude(learning_links__learning_outcome__is_active=True)
+    ).exclude(learning_links__in=active_links(department_id))
+
+
+def active_links(department_id):
+    return OutcomeLink.objects.filter(
+        Q(learning_outcome__course__department_id=department_id) | Q(learning_outcome__course__kind="ELECTIVE"),
+        program_outcome__department_id=department_id, learning_outcome__is_active=True,
+        learning_outcome__course__is_active=True,
+    )
 
 
 def check_departments():
-    from accounts.models import User
+    count = 0
     for head in User.objects.filter(role="HEAD", is_active=True, department__isnull=False):
+        count += 1
         for po in gaps(head.department_id):
             notify(head.pk, f"gap:{po.pk}", f"{po.code} has no active learning outcome linked to it.")
+    return count

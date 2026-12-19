@@ -26,8 +26,10 @@ def deadline(form, now):
 
 
 def follow_up():
+    count = 0
     now = timezone.now()
     for form in active_forms(now).filter(status="SUBMITTED", submitted_at__isnull=False).iterator():
+        count += 1
         term = form.term
         advisor = form.student.advisor
         if not advisor or advisor.role not in ("INSTRUCTOR", "HEAD") or not advisor.is_active:
@@ -45,6 +47,8 @@ def follow_up():
         student__role="STUDENT", student__is_active=True,
     ).select_related("term")
     for form in decisions.iterator():
+        count += 1
         action = "approved. Check your schedule." if form.status == "APPROVED" else "returned. Read the advisor note."
         notify(form.student_id, f"decision:{form.pk}:{form.decided_at.timestamp()}:{form.status}",
                f"{form.term} · Your registration was {action}")
+    return count

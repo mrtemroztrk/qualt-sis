@@ -49,7 +49,9 @@ def generate(section):
 
 
 def refresh_reports():
+    count = 0
     for section in Section.objects.select_related("course", "term").iterator():
+        count += 1
         data = generate(section)
         old = Report.objects.filter(section=section).first()
         if not old or old.data != data:
@@ -66,3 +68,4 @@ def refresh_reports():
             for grade in component.grades.filter(student__in=approved):
                 notify(grade.student_id, f"grade:{grade.pk}:{component.published_at.timestamp()}:{grade.updated_at.timestamp()}",
                        f"{section.course.code} · {component.name} has a published grade.")
+    return count

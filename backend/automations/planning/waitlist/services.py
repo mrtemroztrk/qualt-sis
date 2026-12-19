@@ -85,9 +85,12 @@ def promote(pk, student_id, section_id):
 
 
 def advance():
+    count = 0
     for pk, sid, section_id in WaitEntry.objects.values_list("pk", "student_id", "section_id").iterator():
+        count += 1
         expired, _ = WaitEntry.objects.filter(pk=pk, expires_at__lte=timezone.now()).delete()
         if expired:
             notify(sid, f"expired:{pk}", "Your course seat offer expired. Check your waitlist.")
         elif WaitEntry.objects.filter(pk=pk, expires_at=None).exists():
             promote(pk, sid, section_id)
+    return count

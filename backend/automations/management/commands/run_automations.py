@@ -1,12 +1,17 @@
 from django.core.management.base import BaseCommand
 
-from automations.jobs import academic, tick
+from automations.jobs import JOBS, run_once
 
 
 class Command(BaseCommand):
-    help = "Run waitlists, advising, reminders, progress, reports and revision planning once without a broker."
+    help = "Run the regular checks once, or select a single job including the weekly digest."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--job", choices=list(JOBS))
 
     def handle(self, *args, **options):
-        tick.run()
-        academic.run()
-        self.stdout.write(self.style.SUCCESS("Automation cycle complete."))
+        selected = options["job"]
+        for key, (label, interval, _) in JOBS.items():
+            if key == selected or (not selected and interval):
+                run = run_once(key)
+                self.stdout.write(f"{label} · run {run.pk}" if run else f"{label} · already active")

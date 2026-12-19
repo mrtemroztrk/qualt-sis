@@ -6,6 +6,25 @@ from django.db import models
 USER = settings.AUTH_USER_MODEL
 
 
+class JobRun(models.Model):
+    job = models.CharField(max_length=24)
+    source = models.CharField(max_length=16)
+    requested_by = models.ForeignKey(USER, null=True, on_delete=models.SET_NULL)
+    status = models.CharField(max_length=12, default="queued")
+    queued_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True)
+    finished_at = models.DateTimeField(null=True)
+    processed = models.PositiveIntegerField(default=0)
+    notices = models.PositiveIntegerField(default=0)
+    error = models.CharField(max_length=180, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [models.UniqueConstraint(
+            fields=["job"], condition=models.Q(status__in=["queued", "running"]), name="one_active_automation_job",
+        )]
+
+
 class Policy(models.Model):
     department = models.OneToOneField("departments.Department", on_delete=models.CASCADE)
     risk = models.PositiveSmallIntegerField(default=50)
@@ -27,6 +46,7 @@ class Progress(models.Model):
 
 
 class Notification(models.Model):
+    run = models.ForeignKey(JobRun, null=True, on_delete=models.SET_NULL)
     recipient = models.ForeignKey(USER, on_delete=models.CASCADE)
     event = models.CharField(max_length=180)
     message = models.CharField(max_length=400)
