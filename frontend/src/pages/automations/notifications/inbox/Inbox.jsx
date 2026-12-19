@@ -1,0 +1,50 @@
+import { request } from '../../../../api/client.js';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../../context/AuthContext.jsx';
+import Loading from '../../../../components/ui/Loading.jsx';
+import { Card, Empty, Row } from '../../../../components/ui/basic.jsx';
+import { date } from '../../../../utils/format.js';
+import { base, Run, useResource } from '../../components/shared.jsx';
+
+const destinations = {
+  exam: 'calendar', 'exam-change': 'calendar', 'teaching-exam': 'calendar',
+  revision: 'revision', review: 'advising', decision: 'advising',
+  health: 'sections', report: 'sections', gap: 'policies', progress: 'progress',
+  skipped: 'queue', expired: 'queue', offer: 'queue',
+};
+
+const studentPages = {
+  registration: ['/registration', 'Course registration'], grade: ['/grades', 'Grades'],
+  room: ['/library', 'Library'], consent: ['/sharing', 'Sharing permissions'],
+};
+
+export default function Inbox({ tabs, open }) {
+  const [state, refresh] = useResource('inbox/');
+  const navigate = useNavigate();
+  const { is } = useAuth();
+  function shortcut(category) {
+    const target = tabs.find(([id]) => id === destinations[category]);
+    if (target) return <button onClick={() => open(target[0])}>Open {target[1]}</button>;
+    const page = studentPages[category];
+    if (page && is('STUDENT')) {
+      return <button onClick={() => navigate(page[0])}>Open {page[1]}</button>;
+    }
+    return null;
+  }
+  return <Loading state={state} retry={refresh}>{items => (
+    <Card title="Recent updates">
+      <Row>
+        <button onClick={refresh}>Refresh</button>
+        <Run disabled={!items.some(i => !i.read)} action={async () => {
+          await request(base + 'inbox/', 'POST');
+          refresh();
+        }}>Mark all as read</Run>
+      </Row>
+      {!items.length && <Empty>Your reminders and new results will appear here.</Empty>}
+      {items.map(item => <article key={item.id} className="auto-line">
+        <small>{!item.read && <strong>New · </strong>}{date(item.created_at)}</small>
+        <div className="row spread"><span>{item.message}</span>{shortcut(item.category)}</div>
+      </article>)}
+    </Card>
+  )}</Loading>;
+}

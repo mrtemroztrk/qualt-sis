@@ -3,7 +3,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
 from accounts.models import User
-from automations.waitlist import occupied
+from automations.planning.waitlist.services import occupied
 from departments.models import Department
 
 from .access import manageable_courses

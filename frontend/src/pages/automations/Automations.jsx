@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { PageHead, Tabs } from '../../components/ui/basic.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import Progress from './Progress.jsx';
-import Inbox from './Inbox.jsx';
-import Waitlist from './Waitlist.jsx';
-import Sections from './Sections.jsx';
-import Policies from './Policies.jsx';
-import ExamCalendar from './ExamCalendar.jsx';
-import Advising from './Advising.jsx';
-import Revision from './Revision.jsx';
+import Progress from './academic/early_warning/Progress.jsx';
+import Inbox from './notifications/inbox/Inbox.jsx';
+import Waitlist from './planning/waitlist/Waitlist.jsx';
+import Sections from './quality/accreditation_reports/Sections.jsx';
+import Policies from './quality/academic_checks/Policies.jsx';
+import ExamCalendar from './planning/exam_calendar/ExamCalendar.jsx';
+import Advising from './planning/registration_tracker/Advising.jsx';
+import Revision from './academic/revision_planner/Revision.jsx';
 import './automations.css';
 
 export default function Automations() {

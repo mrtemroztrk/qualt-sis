@@ -1,21 +1,31 @@
 from django.urls import path
-from . import advising, calendar_export, exams, revision, views
+
+from .academic.early_warning import views as progress
+from .academic.revision_planner import views as revision
+from .notifications.inbox import views as inbox
+from .planning.exam_calendar import export, views as calendar
+from .planning.exam_conflicts import views as conflicts
+from .planning.registration_tracker import views as advising
+from .planning.waitlist import views as waitlist
+from .quality.academic_checks import views as checks
+from .quality.accreditation_reports import views as reports
+from .teaching.syllabus_import import views as syllabus
 
 app_name = "automations"
 urlpatterns = [
-    path("inbox/", views.inbox),
-    path("progress/", views.progress),
-    path("policies/", views.policies),
-    path("sections/", views.sections),
-    path("sections/<int:pk>/", views.detail),
-    path("sections/<int:pk>/report/<str:extension>/", views.report),
-    path("sections/<int:pk>/syllabus/preview/", views.preview),
-    path("sections/<int:pk>/syllabus/apply/", views.confirm),
-    path("exams/<int:pk>/", exams.schedule),
-    path("calendar/", exams.calendar),
-    path("calendar/download/", calendar_export.download),
+    path("inbox/", inbox.inbox),
+    path("progress/", progress.progress),
+    path("policies/", checks.policies),
+    path("sections/", reports.sections),
+    path("sections/<int:pk>/", reports.detail),
+    path("sections/<int:pk>/report/<str:extension>/", reports.report),
+    path("sections/<int:pk>/syllabus/preview/", syllabus.preview),
+    path("sections/<int:pk>/syllabus/apply/", syllabus.confirm),
+    path("exams/<int:pk>/", conflicts.schedule),
+    path("calendar/", calendar.calendar),
+    path("calendar/download/", export.download),
     path("advising/", advising.tracker),
     path("revision/", revision.plan),
-    path("waitlist/", views.queue),
-    path("waitlist/<int:pk>/", views.offer),
+    path("waitlist/", waitlist.queue),
+    path("waitlist/<int:pk>/", waitlist.offer),
 ]

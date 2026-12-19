@@ -187,7 +187,7 @@ def add_section(student_id, section_id, *, offer_id=None):
         Section.objects.select_for_update(of=("self",)).select_related("course", "term"),
         pk=section_id,
     )
-    from automations.waitlist import claim_seat
+    from automations.planning.waitlist.services import claim_seat
 
     is_retake = validate_choice(student, section)
     claim_seat(student, section, offer_id)

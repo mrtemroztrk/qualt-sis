@@ -13,9 +13,9 @@ from learning_outcomes.tests.base import ScoreWorld
 from library_reservations.models import Reservation, StudyRoom
 from student_feedback.models import Feedback, SharingRequest
 from automations.models import Notification, Progress, Report, Week
-from automations.monitoring import monitor
-from automations.notifications import reminders
-from automations.syllabus import preview
+from automations.academic.early_warning.services import monitor
+from automations.notifications.inbox.services import reminders
+from automations.teaching.syllabus_import.services import preview
 
 API = "/api/automations/"
 
