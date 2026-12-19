@@ -1,0 +1,33 @@
+.automation .auto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.automation .auto-line {
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  padding: 16px 0 0;
+  overflow-wrap: anywhere;
+}
+.automation .row { margin-block: 10px; }
+.automation summary { cursor: pointer; }
+.automation h3 { margin-top: 18px; }
+.automation .auto-state {
+  border-radius: 6px;
+  padding: 4px 10px;
+  background: var(--soft);
+}
+.automation .risk { background: var(--error-bg); color: var(--error); }
+.automation .watch { background: #fff1cb; color: #644411; }
+.automation .on_track { background: #ddf6ec; color: #125943; }
+.automation progress { accent-color: #34867f; max-width: 100%; }
+.automation input, .automation select, .automation label { min-width: 0; max-width: 100%; }
+.automation .row input { width: auto; flex: 1 1 220px; }
+.automation .tabs { margin-bottom: 20px; }
+.automation .auto-compact { display: none; }
+.automation .auto-evidence td { white-space: nowrap; }
+@media (max-width: 700px) {
+  .automation .auto-evidence { display: none; }
+  .automation .auto-compact { display: block; }
+}

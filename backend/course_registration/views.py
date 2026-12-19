@@ -48,7 +48,7 @@ def build_schedule(registration):
                 "start_time": meeting.start_time.isoformat(),
                 "end_time": meeting.end_time.isoformat(),
                 "room": meeting.room,
-                "section_id": section.pk,
+                "meeting_id": meeting.pk, "section_id": section.pk,
                 "section_number": section.number,
                 "course": {"code": section.course.code, "name": section.course.name, "kind": section.course.kind},
                 "instructor": f"{instructor.first_name} {instructor.last_name}".strip() if instructor else None,
@@ -131,7 +131,13 @@ class MyScheduleView(APIView):
         ).first()
         if registration is None:
             raise NotFound("Your registration for this term has not been approved yet.")
-        return Response(build_schedule(registration))
+        data = build_schedule(registration)
+        if self.extension:
+            from .exports import download_schedule
+            return download_schedule(data, term, request.query_params, self.extension)
+        return Response(data)
+
+    extension = None
 
 
 class AddSectionView(APIView):

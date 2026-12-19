@@ -14,6 +14,8 @@ class Term(models.Model):
 
     year = models.PositiveSmallIntegerField()
     season = models.CharField(max_length=10, choices=Season.choices)
+    teaching_start = models.DateField(null=True, blank=True)
+    teaching_end = models.DateField(null=True, blank=True)
     registration_start = models.DateTimeField()
     registration_end = models.DateTimeField()
     add_drop_start = models.DateTimeField()

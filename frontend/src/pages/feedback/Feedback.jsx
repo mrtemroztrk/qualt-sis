@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
 import { Badge, Card, PageHead } from '../../components/ui/basic.jsx';
@@ -7,9 +8,10 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
 import { date, human } from '../../utils/format.js';
 import { openFeedbackDetail } from './FeedbackDetail.jsx';
-import { AUDIT } from './shared.jsx';
+import { audit } from './shared.jsx';
 
 export default function Feedback() {
+  useLanguage();
   const { is } = useAuth();
   const dialog = useDialog();
 
@@ -17,31 +19,31 @@ export default function Feedback() {
     const instructors = await all('/api/feedback/instructors/');
 
     dialog.editor(
-      'New private feedback',
+      t('New private feedback'),
       [
-        F('title', 'Title', 'text', { max: 200 }),
-        F('body', 'Your feedback', 'textarea', { max: 5000 }),
-        choice('audience', 'Send to', [
-          ['INSTRUCTOR', 'Selected instructor'],
-          ['HEAD', 'Department heads'],
-          ['BOTH', 'Instructor and department heads']
+        F('title', t('Title'), 'text', { max: 200 }),
+        F('body', t('Your feedback'), 'textarea', { max: 5000 }),
+        choice('audience', t('Send to'), [
+          ['INSTRUCTOR', t('Selected instructor')],
+          ['HEAD', t('Department heads')],
+          ['BOTH', t('Instructor and department heads')]
         ], { value: 'INSTRUCTOR' }),
         choice(
           'instructor',
-          'Instructor',
+          t('Instructor'),
           instructors.map(instructor => [
             instructor.id,
-            instructor.name || 'Instructor ' + instructor.id
+            instructor.name || t('Instructor ') + instructor.id
           ]),
           { numeric: true, required: false }
         ),
-        check('is_anonymous', 'Hide my identity from recipients', true)
+        check('is_anonymous', t('Hide my identity from recipients'), true)
       ],
       {},
       values => request('/api/feedback/items/', 'POST', values),
       {
-        notice: AUDIT + ' HEAD feedback is currently visible to all department heads.',
-        submit: 'Send feedback',
+        notice: audit() + t(' HEAD feedback is currently visible to all department heads.'),
+        submit: t('Send feedback'),
         // "Department heads" needs no instructor: disable and clear it.
         fieldProps: raw => ({
           instructor: { disabled: raw.audience === 'HEAD', required: raw.audience !== 'HEAD' }
@@ -56,11 +58,11 @@ export default function Feedback() {
 
   return (
     <>
-      <PageHead title="Private feedback" subtitle="Conversations with instructors and department heads." />
-      <p className="notice">{AUDIT}</p>
+      <PageHead title={t("Private feedback")} subtitle={t("Conversations with instructors and department heads.")} />
+      <p className="notice">{audit()}</p>
 
       {is('STUDENT') && (
-        <ActionButton className="primary" onClick={newFeedback}>New feedback</ActionButton>
+        <ActionButton className="primary" onClick={newFeedback}>{t("New feedback")}</ActionButton>
       )}
 
       <Paged
@@ -73,7 +75,7 @@ export default function Feedback() {
             {feedback.deleted_at && <Badge value="Withdrawn · audit record" />}
             <p className="copy">{feedback.body}</p>
             <ActionButton onClick={() => openFeedbackDetail(dialog, feedback.id)}>
-              Open conversation
+              {t("Open conversation")}
             </ActionButton>
           </Card>
         )}

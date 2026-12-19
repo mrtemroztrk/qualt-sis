@@ -1,5 +1,8 @@
+import { names } from '../../tours/english.js';
+import { t, useLanguage } from '../../i18n/language.js';
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../../api/client.js';
+import { useTour } from '../../tours/TourProvider.jsx';
 
 // The model can take a while on the first message (it loads into memory).
 const TIMEOUT_MS = 120000;
@@ -8,6 +11,8 @@ const WELCOME = 'Hi! Ask me about your courses, schedule, grades or announcement
 
 /** Floating chat button (bottom-right) that opens a small assistant panel. */
 export default function AssistantWidget() {
+  const language = useLanguage();
+  const tour = useTour();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState([]);
   const [text, setText] = useState('');
@@ -30,7 +35,7 @@ export default function AssistantWidget() {
     const message = text.trim();
     if (!message || busy) return;
 
-    const history = turns.slice(-HISTORY_TURNS);
+    const history = turns.slice(-HISTORY_TURNS).map(({ role, content }) => ({ role, content }));
     setTurns([...turns, { role: 'user', content: message }]);
     setText('');
     setError('');
@@ -40,7 +45,7 @@ export default function AssistantWidget() {
       const data = await request(
         '/api/assistant/chat/', 'POST', { message, history }, true, true, TIMEOUT_MS
       );
-      setTurns(current => [...current, { role: 'assistant', content: data.reply }]);
+      setTurns(current => [...current, { role: 'assistant', content: data.reply, tour: data.tour }]);
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -53,16 +58,17 @@ export default function AssistantWidget() {
     if (event.key === 'Enter' && !event.shiftKey) send(event);
   };
 
+  if (tour.active) return null;
   return (
     <div className="assistant">
       {open && (
-        <section className="assistant-panel" id="assistant-panel" aria-label="Assistant">
+        <section className="assistant-panel" id="assistant-panel" aria-label={t("Assistant")}>
           <div className="assistant-head">
-            <strong>Assistant</strong>
+            <strong>{t("Assistant")}</strong>
             <button
               type="button"
               className="assistant-close"
-              aria-label="Close assistant"
+              aria-label={t("Close assistant")}
               onClick={() => setOpen(false)}
             >
               ×
@@ -70,12 +76,18 @@ export default function AssistantWidget() {
           </div>
 
           <div className="assistant-messages" ref={listRef} aria-live="polite">
-            <p className="assistant-msg from-assistant">{WELCOME}</p>
+            <p className="assistant-msg from-assistant">{t(WELCOME)}</p>
             {turns.map((turn, index) => (
-              <p key={index} className={'assistant-msg from-' + turn.role}>{turn.content}</p>
+              <div key={index} className={'assistant-msg from-' + turn.role}>
+                {turn.content}
+                {Object.hasOwn(tour.options, turn.tour) && <button type="button" onClick={() => {
+                  setOpen(false);
+                  tour.start(turn.tour);
+                }}>{language === 'en' ? names[turn.tour] : tour.options[turn.tour].title} →</button>}
+              </div>
             ))}
-            {busy && <p className="assistant-msg from-assistant muted">Thinking…</p>}
-            {error && <p className="assistant-error" role="alert">{error}</p>}
+            {busy && <p className="assistant-msg from-assistant muted">{t("Thinking…")}</p>}
+            {error && <p className="assistant-error" role="alert">{t(error)}</p>}
           </div>
 
           <form className="assistant-form" onSubmit={send}>
@@ -84,12 +96,12 @@ export default function AssistantWidget() {
               rows={2}
               value={text}
               maxLength={2000}
-              placeholder="Type a message…"
-              aria-label="Message"
+              placeholder={t("Type a message…")}
+              aria-label={t("Message")}
               onChange={event => setText(event.target.value)}
               onKeyDown={onKeyDown}
             />
-            <button type="submit" className="primary" disabled={busy || !text.trim()}>Send</button>
+            <button type="submit" className="primary" disabled={busy || !text.trim()}>{t("Send")}</button>
           </form>
         </section>
       )}
@@ -97,7 +109,7 @@ export default function AssistantWidget() {
       <button
         type="button"
         className="assistant-toggle"
-        aria-label={open ? 'Close assistant' : 'Open assistant'}
+        aria-label={open ? t('Close assistant') : t('Open assistant')}
         aria-expanded={String(open)}
         aria-controls="assistant-panel"
         onClick={() => setOpen(!open)}

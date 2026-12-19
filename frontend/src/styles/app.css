@@ -391,8 +391,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   #app .nav-group{display:contents}
   #app .nav-group-label{display:none}
   #app .nav-group-toggle{display:none}
-  #app .nav-group-items{display:flex;overflow:auto;gap:6px}
-  #app .nav-group-items button{white-space:nowrap;flex-shrink:0}
+  #app .nav-group-items{display:flex;flex:none;gap:6px}
+  #app .nav-group-items button{width:auto;white-space:nowrap;flex-shrink:0}
 }
 
 /* AI assistant: floating button + chat panel (components/assistant) */

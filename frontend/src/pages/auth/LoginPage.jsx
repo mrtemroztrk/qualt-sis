@@ -1,9 +1,11 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { useState } from 'react';
 import { UNAVAILABLE } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { storage } from '../../utils/storage.js';
 
 function LoginForm() {
+  useLanguage();
   const { login, setMessage } = useAuth();
   const [email, setEmail] = useState(() => storage('qualt-email') || '');
   const [remember, setRemember] = useState(() => !!storage('qualt-email'));
@@ -27,7 +29,7 @@ function LoginForm() {
   return (
     <form onSubmit={submit}>
       <label className="field">
-        <span>Email address</span>
+        <span>{t("Email address")}</span>
         <input
           type="email"
           autoComplete="username"
@@ -40,7 +42,7 @@ function LoginForm() {
       </label>
 
       <label className="field">
-        <span>Password</span>
+        <span>{t("Password")}</span>
         <div className="password">
           <input
             type={show ? 'text' : 'password'}
@@ -51,11 +53,11 @@ function LoginForm() {
           />
           <button
             type="button"
-            aria-label={show ? 'Hide password' : 'Show password'}
+            aria-label={show ? t('Hide password') : t('Show password')}
             aria-pressed={String(show)}
             onClick={() => setShow(!show)}
           >
-            {show ? 'Hide' : 'Show'}
+            {show ? t('Hide') : t('Show')}
           </button>
         </div>
       </label>
@@ -70,19 +72,20 @@ function LoginForm() {
               if (!event.target.checked) storage('qualt-email', null);
             }}
           />
-          Remember my email
+          {t("Remember my email")}
         </label>
         <button type="button" onClick={() => setMessage(UNAVAILABLE)}>
-          Forgot password?
+          {t("Forgot password?")}
         </button>
       </div>
 
-      <button className="primary" type="submit" disabled={busy}>Sign in</button>
+      <button className="primary" type="submit" disabled={busy}>{t("Sign in")}</button>
     </form>
   );
 }
 
 function ChangePasswordForm() {
+  useLanguage();
   const { changePassword } = useAuth();
   const [newPassword, setNewPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -102,7 +105,7 @@ function ChangePasswordForm() {
   return (
     <form onSubmit={submit}>
       <label className="field">
-        <span>New password</span>
+        <span>{t("New password")}</span>
         <input
           type="password"
           autoComplete="new-password"
@@ -114,7 +117,7 @@ function ChangePasswordForm() {
       </label>
 
       <label className="field">
-        <span>Confirm new password</span>
+        <span>{t("Confirm new password")}</span>
         <input
           type="password"
           autoComplete="new-password"
@@ -124,28 +127,29 @@ function ChangePasswordForm() {
         />
       </label>
 
-      <button className="primary" type="submit" disabled={busy}>Update password</button>
+      <button className="primary" type="submit" disabled={busy}>{t("Update password")}</button>
     </form>
   );
 }
 
 /** Sign-in card, including the forced first-login password change. */
 export default function LoginPage() {
+  useLanguage();
   const { phase, message, loginText } = useAuth();
 
   return (
     <>
       <main className="card auth">
-        <p className="eyebrow">Your campus, connected</p>
-        <h1>{loginText.title}</h1>
-        <p className="muted">{loginText.subtitle}</p>
+        <p className="eyebrow">{t("Your campus, connected")}</p>
+        <h1>{t(loginText.title)}</h1>
+        <p className="muted">{t(loginText.subtitle)}</p>
 
         {phase === 'change' ? <ChangePasswordForm /> : <LoginForm />}
 
-        <p className="message" role="alert">{message}</p>
+        <p className="message" role="alert">{t(message)}</p>
       </main>
 
-      <p className="auth-footer">QUALT · Student Information System</p>
+      <p className="auth-footer">{t("QUALT · Student Information System")}</p>
     </>
   );
 }

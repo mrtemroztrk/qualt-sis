@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Loading from '../../components/ui/Loading.jsx';
 import Paged from '../../components/ui/Paged.jsx';
@@ -14,45 +15,48 @@ import useLoad from '../../hooks/useLoad.js';
 import { date, human, termLabel } from '../../utils/format.js';
 
 const courseFields = () => [
-  F('code', 'Course code'),
-  F('name', 'Course name'),
-  num('credit', 'Credits'),
-  num('ects', 'ECTS'),
-  num('theory_hours', 'Theory hours', { value: 0 }),
-  num('practice_hours', 'Practice hours', { value: 0 }),
-  idList('prerequisites', 'Prerequisite course record numbers'),
-  check('is_active', 'Active', true)
+  F('code', t('Course code')),
+  F('name', t('Course name')),
+  num('credit', t('Credits')),
+  num('ects', t('ECTS')),
+  num('theory_hours', t('Theory hours'), { value: 0 }),
+  num('practice_hours', t('Practice hours'), { value: 0 }),
+  idList('prerequisites', t('Prerequisite course record numbers')),
+  check('is_active', t('Active'), true)
 ];
 
 const termFields = () => [
-  num('year', 'Year', { min: 2000, value: new Date().getFullYear() }),
-  choice('season', 'Season', ['FALL', 'SPRING', 'SUMMER']),
-  F('registration_start', 'Registration opens', 'datetime'),
-  F('registration_end', 'Registration closes', 'datetime'),
-  F('add_drop_start', 'Add/drop opens', 'datetime'),
-  F('add_drop_end', 'Add/drop closes', 'datetime'),
-  num('max_credit', 'Credit limit', { value: 24 }),
-  num('max_ects', 'ECTS limit', { value: 30 })
+  num('year', t('Year'), { min: 2000, value: new Date().getFullYear() }),
+  choice('season', t('Season'), ['FALL', 'SPRING', 'SUMMER']),
+  opt('teaching_start', t('First teaching day'), 'date'),
+  opt('teaching_end', t('Last teaching day'), 'date'),
+  F('registration_start', t('Registration opens'), 'datetime'),
+  F('registration_end', t('Registration closes'), 'datetime'),
+  F('add_drop_start', t('Add/drop opens'), 'datetime'),
+  F('add_drop_end', t('Add/drop closes'), 'datetime'),
+  num('max_credit', t('Credit limit'), { value: 24 }),
+  num('max_ects', t('ECTS limit'), { value: 30 })
 ];
 
 const departmentFields = () => [
-  F('code', 'Code'),
-  F('name', 'Name'),
-  F('language', 'Teaching language'),
-  check('is_active', 'Active', true)
+  F('code', t('Code')),
+  F('name', t('Name')),
+  F('language', t('Teaching language')),
+  check('is_active', t('Active'), true)
 ];
 
 function CoursesTab() {
+  useLanguage();
   const { editor } = useDialog();
 
   return (
     <>
       <ActionButton
         className="primary"
-        onClick={() => editor('New course', courseFields(), {},
+        onClick={() => editor(t('New course'), courseFields(), {},
           values => request('/api/courses/manage/courses/', 'POST', values))}
       >
-        Add course
+        {t("Add course")}
       </ActionButton>
 
       <Paged
@@ -60,12 +64,12 @@ function CoursesTab() {
         render={course => (
           <Card title={course.code + ' · ' + course.name}>
             <p className="muted">
-              {`Record ${course.id} · ${human(course.kind)} · ${course.credit} credits · ` +
-                `${course.ects} ECTS · ` + (course.is_active ? 'Active' : 'Inactive')}
+              {`${t("Record ")}${course.id} · ${human(course.kind)} · ${course.credit}${t(" credits · ")}` +
+                `${course.ects}${t(" ECTS · ")}` + (course.is_active ? t('Active') : t('Inactive'))}
             </p>
-            <ActionButton onClick={() => editor('Edit course', courseFields(), course,
+            <ActionButton onClick={() => editor(t('Edit course'), courseFields(), course,
               values => request(`/api/courses/manage/courses/${course.id}/`, 'PATCH', values))}>
-              Edit course
+              {t("Edit course")}
             </ActionButton>
           </Card>
         )}
@@ -75,6 +79,7 @@ function CoursesTab() {
 }
 
 function SectionsTab({ termName }) {
+  useLanguage();
   const dialog = useDialog();
   const { ensureTerms } = useAppState();
 
@@ -83,19 +88,19 @@ function SectionsTab({ termName }) {
     const terms = await ensureTerms();
 
     dialog.editor(
-      data.id ? 'Edit section' : 'New section',
+      data.id ? t('Edit section') : t('New section'),
       [
-        choice('course', 'Course', courses.map(course => [course.id, course.code + ' · ' + course.name]), {
+        choice('course', t('Course'), courses.map(course => [course.id, course.code + ' · ' + course.name]), {
           numeric: true
         }),
-        choice('term', 'Term', termOptions(terms), { numeric: true }),
-        num('number', 'Section number', { min: 1 }),
-        opt('instructor', 'Instructor account number', 'number', {
+        choice('term', t('Term'), termOptions(terms), { numeric: true }),
+        num('number', t('Section number'), { min: 1 }),
+        opt('instructor', t('Instructor account number'), 'number', {
           min: 1,
-          help: 'Use the account record number supplied by your administrator.'
+          help: t('Use the account record number supplied by your administrator.')
         }),
-        num('quota', 'Seat quota', { min: 1 }),
-        F('meeting_times', 'Meetings', 'meetings')
+        num('quota', t('Seat quota'), { min: 1 }),
+        F('meeting_times', t('Meetings'), 'meetings')
       ],
       data,
       values => request(
@@ -108,34 +113,34 @@ function SectionsTab({ termName }) {
 
   return (
     <>
-      <ActionButton className="primary" onClick={() => sectionEditor()}>Add section</ActionButton>
+      <ActionButton className="primary" onClick={() => sectionEditor()}>{t("Add section")}</ActionButton>
 
       <Paged
         path="/api/courses/manage/sections/"
         render={section => (
-          <Card title={`Section ${section.number} · Course record ${section.course}`}>
+          <Card title={`${t("Section ")}${section.number}${t(" · Course record ")}${section.course}`}>
             <p>
-              {`${termName(section.term)} · ${section.seats_taken}/${section.quota} seats taken · ` +
-                `Record ${section.id}`}
+              {`${termName(section.term)} · ${section.seats_taken}/${section.quota}${t(" seats taken · ")}` +
+                `${t("Record ")}${section.id}`}
             </p>
             <div className="row">
-              <ActionButton onClick={() => sectionEditor(section)}>Edit</ActionButton>
+              <ActionButton onClick={() => sectionEditor(section)}>{t("Edit")}</ActionButton>
               <ActionButton onClick={() => openRoster(
                 dialog,
                 `/api/courses/manage/sections/${section.id}/students/`,
-                'Section ' + section.number
+                t('Section ') + section.number
               )}>
-                View students
+                {t("View students")}
               </ActionButton>
               <ActionButton
                 className="danger"
                 onClick={() => dialog.confirmAction(
-                  'Delete section?',
-                  'Only sections without registered students can be deleted.',
+                  t('Delete section?'),
+                  t('Only sections without registered students can be deleted.'),
                   () => request(`/api/courses/manage/sections/${section.id}/`, 'DELETE')
                 )}
               >
-                Delete
+                {t("Delete")}
               </ActionButton>
             </div>
           </Card>
@@ -146,6 +151,7 @@ function SectionsTab({ termName }) {
 }
 
 function PlansTab({ termName }) {
+  useLanguage();
   const { editor, confirmAction } = useDialog();
   const { user, is } = useAuth();
   const { ensureTerms, loadDepartments } = useAppState();
@@ -155,22 +161,22 @@ function PlansTab({ termName }) {
     const departments = await loadDepartments();
 
     const fields = [
-      choice('department', 'Department', departmentOptions(departments), {
+      choice('department', t('Department'), departmentOptions(departments), {
         numeric: true,
         required: is('ADMIN')
       }),
-      choice('term', 'Term', termOptions(terms), { numeric: true }),
-      num('class_year', 'Class year', { min: 1 }),
-      idList('mandatory_courses', 'Mandatory course record numbers'),
-      num('elective_count', 'Required elective count', { value: 0 })
+      choice('term', t('Term'), termOptions(terms), { numeric: true }),
+      num('class_year', t('Class year'), { min: 1 }),
+      idList('mandatory_courses', t('Mandatory course record numbers')),
+      num('elective_count', t('Required elective count'), { value: 0 })
     ];
 
     if (is('ADMIN')) {
-      fields.push(idList('elective_options', 'Offered elective course record numbers'));
+      fields.push(idList('elective_options', t('Offered elective course record numbers')));
     }
 
     editor(
-      data.id ? 'Edit term plan' : 'New term plan',
+      data.id ? t('Edit term plan') : t('New term plan'),
       fields,
       { department: user.department, ...data },
       values => {
@@ -186,26 +192,26 @@ function PlansTab({ termName }) {
 
   return (
     <>
-      <ActionButton className="primary" onClick={() => planEditor()}>Add term plan</ActionButton>
+      <ActionButton className="primary" onClick={() => planEditor()}>{t("Add term plan")}</ActionButton>
 
       <Paged
         path="/api/courses/manage/plans/"
         render={plan => (
-          <Card title={`${termName(plan.term)} · Year ${plan.class_year}`}>
-            <p>{`Department record ${plan.department} · ${plan.elective_count} required electives`}</p>
-            <p>{'Mandatory: ' + (plan.mandatory_courses.map(course => course.code).join(', ') || 'None')}</p>
-            <p>{'Electives: ' + (plan.elective_options.map(course => course.code).join(', ') || 'None')}</p>
+          <Card title={`${termName(plan.term)}${t(" · Year ")}${plan.class_year}`}>
+            <p>{`${t("Department record ")}${plan.department} · ${plan.elective_count}${t(" required electives")}`}</p>
+            <p>{t('Mandatory: ') + (plan.mandatory_courses.map(course => course.code).join(', ') || t('None'))}</p>
+            <p>{t('Electives: ') + (plan.elective_options.map(course => course.code).join(', ') || t('None'))}</p>
             <div className="row">
-              <ActionButton onClick={() => planEditor(plan)}>Edit plan</ActionButton>
+              <ActionButton onClick={() => planEditor(plan)}>{t("Edit plan")}</ActionButton>
               <ActionButton
                 className="danger"
                 onClick={() => confirmAction(
-                  'Delete term plan?',
-                  'Students will no longer be able to register using this plan.',
+                  t('Delete term plan?'),
+                  t('Students will no longer be able to register using this plan.'),
                   () => request(`/api/courses/manage/plans/${plan.id}/`, 'DELETE')
                 )}
               >
-                Delete plan
+                {t("Delete plan")}
               </ActionButton>
             </div>
           </Card>
@@ -216,6 +222,7 @@ function PlansTab({ termName }) {
 }
 
 function TermsTab() {
+  useLanguage();
   const { editor } = useDialog();
   const { resetTerms } = useAppState();
 
@@ -229,25 +236,26 @@ function TermsTab() {
     <>
       <ActionButton
         className="primary"
-        onClick={() => editor('New academic term', termFields(), {}, saveTerm('/api/courses/terms/', 'POST'))}
+        onClick={() => editor(t('New academic term'), termFields(), {}, saveTerm('/api/courses/terms/', 'POST'))}
       >
-        Add term
+        {t("Add term")}
       </ActionButton>
 
       <Paged
         path="/api/courses/terms/"
         render={term => (
           <Card title={termLabel(term)}>
-            <p>{`Registration: ${date(term.registration_start)} – ${date(term.registration_end)}`}</p>
-            <p>{`Add/drop: ${date(term.add_drop_start)} – ${date(term.add_drop_end)}`}</p>
-            <p className="muted">{`${term.max_credit} credits · ${term.max_ects} ECTS maximum`}</p>
+            {term.teaching_start && <p>{t("Teaching dates ·")} {term.teaching_start} – {term.teaching_end}</p>}
+            <p>{`${t("Registration: ")}${date(term.registration_start)} – ${date(term.registration_end)}`}</p>
+            <p>{`${t("Add/drop: ")}${date(term.add_drop_start)} – ${date(term.add_drop_end)}`}</p>
+            <p className="muted">{`${term.max_credit}${t(" credits · ")}${term.max_ects}${t(" ECTS maximum")}`}</p>
             <ActionButton onClick={() => editor(
-              'Edit academic term',
+              t('Edit academic term'),
               termFields(),
               term,
               saveTerm(`/api/courses/terms/${term.id}/`, 'PATCH')
             )}>
-              Edit term
+              {t("Edit term")}
             </ActionButton>
           </Card>
         )}
@@ -257,16 +265,17 @@ function TermsTab() {
 }
 
 function DepartmentsTab() {
+  useLanguage();
   const { editor } = useDialog();
 
   return (
     <>
       <ActionButton
         className="primary"
-        onClick={() => editor('New department', departmentFields(), {},
+        onClick={() => editor(t('New department'), departmentFields(), {},
           values => request('/api/departments/', 'POST', values))}
       >
-        Add department
+        {t("Add department")}
       </ActionButton>
 
       <Paged
@@ -274,12 +283,12 @@ function DepartmentsTab() {
         render={department => (
           <Card title={department.code + ' · ' + department.name}>
             <p className="muted">
-              {`${department.language} · Record ${department.id} · ` +
-                (department.is_active ? 'Active' : 'Inactive')}
+              {`${department.language}${t(" · Record ")}${department.id} · ` +
+                (department.is_active ? t('Active') : t('Inactive'))}
             </p>
-            <ActionButton onClick={() => editor('Edit department', departmentFields(), department,
+            <ActionButton onClick={() => editor(t('Edit department'), departmentFields(), department,
               values => request(`/api/departments/${department.id}/`, 'PATCH', values))}>
-              Edit
+              {t("Edit")}
             </ActionButton>
           </Card>
         )}
@@ -289,26 +298,27 @@ function DepartmentsTab() {
 }
 
 export default function Management() {
+  useLanguage();
   const { is } = useAuth();
   const { ensureTerms, terms } = useAppState();
   const [tab, setTab] = useRemembered('managementTab', 'courses');
   const state = useLoad(ensureTerms, []);
 
-  const items = [['courses', 'Courses'], ['sections', 'Sections'], ['plans', 'Term plans']];
-  if (is('ADMIN')) items.push(['terms', 'Terms'], ['departments', 'Departments']);
+  const items = [['courses', t('Courses')], ['sections', t('Sections')], ['plans', t('Term plans')]];
+  if (is('ADMIN')) items.push(['terms', t('Terms')], ['departments', t('Departments')]);
 
   const termName = id => {
     const term = terms.find(item => item.id === Number(id));
-    return term ? termLabel(term) : `Term ${id}`;
+    return term ? termLabel(term) : `${t("Term ")}${id}`;
   };
 
   return (
     <>
       <PageHead
-        title="Academic management"
+        title={t("Academic management")}
         subtitle={is('HEAD')
-          ? 'Manage mandatory courses and plans for your department.'
-          : 'Manage university electives, academic terms and departments.'}
+          ? t('Manage mandatory courses and plans for your department.')
+          : t('Manage university electives, academic terms and departments.')}
       />
 
       <Loading state={state}>

@@ -1,0 +1,14 @@
+.schedule-actions { margin: 12px 0 22px }
+.schedule-actions button { display: inline-flex; gap: 8px; align-items: center }
+.timetable { display: grid; grid-template-columns: repeat(var(--days), minmax(0,1fr)); gap: 10px }
+.day-column { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 10px; min-width: 0 }
+.day-column h2 { font-size: 15px; padding: 6px; margin-bottom: 6px }
+.day-column>small { display: block; padding: 12px 6px }
+.course-block { padding: 14px 11px; margin: 6px 0; border-left: 3px solid var(--tone); border-radius: 9px; background: color-mix(in srgb,var(--tone) 10%,var(--surface)); overflow-wrap: anywhere; font-size: 14px }
+.course-block strong { display: block; margin-bottom: 14px; font-size: 13px }
+.course-block div { font-size: 12px; font-weight: bold; letter-spacing: .5px }
+.course-block span { display: block; margin-top: 7px; font-size: 13px }
+.course-block em { display: block; color: var(--error) }
+.shade-0 { --tone: #119d8b }.shade-1 { --tone: #5282e6 }.shade-2 { --tone: #bf8629 }.shade-3 { --tone: #9470db }.shade-4 { --tone: #cd6891 }
+@media(max-width:1100px) { .timetable { grid-template-columns: repeat(auto-fit,minmax(165px,1fr)) } }
+@media(max-width:700px) { .timetable { grid-template-columns: 1fr } .course-block strong { float:right; margin-left:8px } }

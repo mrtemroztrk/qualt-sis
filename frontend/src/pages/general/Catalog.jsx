@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { useState } from 'react';
 import Field from '../../components/forms/Field.jsx';
 import Paged from '../../components/ui/Paged.jsx';
@@ -7,6 +8,7 @@ import { PageHead } from '../../components/ui/basic.jsx';
 import { opt } from '../../components/forms/fields.js';
 
 function CatalogResults({ termQuery }) {
+  useLanguage();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState({ text: '', run: 0 });
 
@@ -18,8 +20,8 @@ function CatalogResults({ termQuery }) {
   return (
     <>
       <form className="toolbar" onSubmit={submit}>
-        <Field field={opt('search', 'Search courses')} value={search} onChange={setSearch} />
-        <button className="primary" type="submit">Search</button>
+        <Field field={opt('search', t('Search courses'))} value={search} onChange={setSearch} />
+        <button className="primary" type="submit">{t("Search")}</button>
       </form>
 
       <div key={query.run}>
@@ -33,9 +35,10 @@ function CatalogResults({ termQuery }) {
 }
 
 export default function Catalog() {
+  useLanguage();
   return (
     <>
-      <PageHead title="Course catalog" subtitle="Explore sections, instructors and meeting times." />
+      <PageHead title={t("Course catalog")} subtitle={t("Explore sections, instructors and meeting times.")} />
       <TermGate>
         {(term, termQuery) => <CatalogResults key={term} termQuery={termQuery} />}
       </TermGate>

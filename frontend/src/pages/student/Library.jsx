@@ -1,3 +1,4 @@
+import { t, text, useLanguage } from '../../i18n/language.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Field from '../../components/forms/Field.jsx';
@@ -12,6 +13,7 @@ import useLoad from '../../hooks/useLoad.js';
 import { human, istanbulDate, istanbulTime } from '../../utils/format.js';
 
 function Availability({ summary, rooms }) {
+  useLanguage();
   const { confirmAction } = useDialog();
   const [room, setRoom] = useState(String(rooms[0].id));
   const [day, setDay] = useState(istanbulDate(summary.server_time));
@@ -39,7 +41,7 @@ function Availability({ summary, rooms }) {
   }, [load, rooms, summary]);
 
   const dateField = {
-    ...F('date', 'Date', 'date'),
+    ...F('date', t('Date'), 'date'),
     min: istanbulDate(summary.window_start),
     maxValue: istanbulDate(new Date(new Date(summary.window_end).getTime() - 1))
   };
@@ -48,7 +50,7 @@ function Availability({ summary, rooms }) {
     <>
       <form className="toolbar" onSubmit={event => { event.preventDefault(); load(room, day); }}>
         <Field
-          field={choice('room', 'Study room', rooms.map(item => [
+          field={choice('room', t('Study room'), rooms.map(item => [
             item.id,
             item.name + (item.location ? ' · ' + item.location : '')
           ]))}
@@ -56,7 +58,7 @@ function Availability({ summary, rooms }) {
           onChange={setRoom}
         />
         <Field field={dateField} value={day} onChange={setDay} />
-        <button className="primary" type="submit" disabled={busy}>Check availability</button>
+        <button className="primary" type="submit" disabled={busy}>{t("Check availability")}</button>
       </form>
 
       <div>
@@ -68,11 +70,11 @@ function Availability({ summary, rooms }) {
                 key={slot.starts_at}
                 disabled={!slot.available}
                 onClick={() => confirmAction(
-                  'Reserve this room?',
+                  t('Reserve this room?'),
                   `${rooms.find(item => item.id === result.roomId)?.name} · ` +
                     `${istanbulDate(slot.starts_at)} · ` +
                     `${istanbulTime(slot.starts_at)}–${istanbulTime(slot.ends_at)} ` +
-                    '(Istanbul time)',
+                    t('(Istanbul time)'),
                   () => request('/api/library/reservations/', 'POST', {
                     room: result.roomId,
                     starts_at: slot.starts_at
@@ -80,7 +82,7 @@ function Availability({ summary, rooms }) {
                 )}
               >
                 {istanbulTime(slot.starts_at) + '–' + istanbulTime(slot.ends_at)}
-                <small>{slot.available ? 'Available' : human(slot.unavailable_reason)}</small>
+                <small>{slot.available ? t('Available') : human(slot.unavailable_reason)}</small>
               </ActionButton>
             ))}
           </div>
@@ -91,31 +93,32 @@ function Availability({ summary, rooms }) {
 }
 
 function MyReservations() {
+  useLanguage();
   const { editor } = useDialog();
   const [period, setPeriod] = useRemembered('libraryPeriod', 'upcoming');
 
   return (
-    <Card title="My reservations">
-      <Tabs items={[['upcoming', 'Upcoming'], ['history', 'History']]} selected={period} onChange={setPeriod} />
+    <Card title={t("My reservations")}>
+      <Tabs items={[['upcoming', t('Upcoming')], ['history', t('History')]]} selected={period} onChange={setPeriod} />
       <Paged
         path={'/api/library/reservations/mine/?period=' + period}
         render={reservation => (
           <Card title={reservation.room_name}>
             <p>
               {`${istanbulDate(reservation.starts_at)} · ` +
-                `${istanbulTime(reservation.starts_at)}–${istanbulTime(reservation.ends_at)} (Istanbul time)`}
+                `${istanbulTime(reservation.starts_at)}–${istanbulTime(reservation.ends_at)}${t(" (Istanbul time)")}`}
             </p>
             <Badge value={reservation.status} />
             {reservation.cancellation_reason && <p className="muted">{reservation.cancellation_reason}</p>}
             {reservation.can_cancel && (
               <ActionButton onClick={() => editor(
-                'Cancel reservation',
-                [opt('reason', 'Reason', 'textarea', { max: 500 })],
+                t('Cancel reservation'),
+                [opt('reason', t('Reason'), 'textarea', { max: 500 })],
                 {},
                 values => request(`/api/library/reservations/${reservation.id}/cancel/`, 'POST', values),
-                { submit: 'Cancel reservation' }
+                { submit: t('Cancel reservation') }
               )}>
-                Cancel reservation
+                {t("Cancel reservation")}
               </ActionButton>
             )}
           </Card>
@@ -126,6 +129,7 @@ function MyReservations() {
 }
 
 export default function Library() {
+  useLanguage();
   const state = useLoad(() => Promise.all([
     request('/api/library/summary/'),
     all('/api/library/rooms/')
@@ -133,23 +137,23 @@ export default function Library() {
 
   return (
     <>
-      <PageHead title="Library" subtitle="Reserve a study room. Booking times are shown in Istanbul time." />
+      <PageHead title={t("Library")} subtitle={t("Reserve a study room. Booking times are shown in Istanbul time.")} />
       <Loading state={state}>
         {([summary, rooms]) => (
           <>
-            <Card title="Your booking allowance">
+            <Card title={t("Your booking allowance")}>
               <p>
-                {`${summary.weekly_remaining} of ${summary.weekly_limit} hours remaining this week · ` +
-                  `Daily limit: ${summary.daily_limit} hours`}
+                {`${summary.weekly_remaining} / ${summary.weekly_limit}${t(" hours remaining this week · ")}` +
+                  `${t("Daily limit: ")}${summary.daily_limit} ${text("hours", "saat")}`}
               </p>
               {summary.is_banned && (
-                <p className="message">{'Reservations are restricted: ' + summary.ban_reason}</p>
+                <p className="message">{t('Reservations are restricted: ') + summary.ban_reason}</p>
               )}
             </Card>
 
             {rooms.length
               ? <Availability summary={summary} rooms={rooms} />
-              : <Empty>No study rooms are currently available.</Empty>}
+              : <Empty>{t("No study rooms are currently available.")}</Empty>}
 
             <MyReservations />
           </>

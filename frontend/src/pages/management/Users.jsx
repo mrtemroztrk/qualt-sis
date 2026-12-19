@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { useState } from 'react';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Field from '../../components/forms/Field.jsx';
@@ -10,15 +11,16 @@ import { useDialog } from '../../context/DialogContext.jsx';
 import useLoad from '../../hooks/useLoad.js';
 
 function AccountCreated({ user }) {
+  useLanguage();
   return (
     <>
-      <p>{`Account ${user.id} · ${user.email}`}</p>
+      <p>{`${t("Account ")}${user.id} · ${user.email}`}</p>
       {user.temporary_password && (
         <>
-          <p className="muted">Temporary password</p>
+          <p className="muted">{t("Temporary password")}</p>
           <p className="copy">{user.temporary_password}</p>
           <p className="notice">
-            Share this only with the account owner. It will disappear when this window closes.
+            {t("Share this only with the account owner. It will disappear when this window closes.")}
           </p>
         </>
       )}
@@ -27,11 +29,12 @@ function AccountCreated({ user }) {
 }
 
 function AssignmentFinder({ departments }) {
+  useLanguage();
   const { editor } = useDialog();
   const [id, setId] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const idField = num('user', 'Account record number', { min: 1 });
+  const idField = num('user', t('Account record number'), { min: 1 });
 
   const submit = async event => {
     event.preventDefault();
@@ -42,14 +45,14 @@ function AssignmentFinder({ departments }) {
     try {
       const user = await request(`/api/auth/users/${id === '' ? null : Number(id)}/`);
       editor(
-        'Assignment · ' + user.email,
+        t('Assignment · ') + user.email,
         [
-          choice('department', 'Department', departmentOptions(departments), {
+          choice('department', t('Department'), departmentOptions(departments), {
             numeric: true,
             required: user.role !== 'ADMIN'
           }),
-          opt('advisor', 'Advisor account number', 'number', { min: 1 }),
-          opt('class_year', 'Class year', 'number', { min: 1, maxValue: 6 })
+          opt('advisor', t('Advisor account number'), 'number', { min: 1 }),
+          opt('class_year', t('Class year'), 'number', { min: 1, maxValue: 6 })
         ],
         user,
         values => request(`/api/auth/users/${user.id}/`, 'PATCH', values)
@@ -62,10 +65,10 @@ function AssignmentFinder({ departments }) {
   };
 
   return (
-    <Card title="Academic assignment">
+    <Card title={t("Academic assignment")}>
       <form className="toolbar" onSubmit={submit}>
         <Field field={idField} value={id} onChange={setId} />
-        <button className="primary" type="submit" disabled={busy}>Find account</button>
+        <button className="primary" type="submit" disabled={busy}>{t("Find account")}</button>
       </form>
       <p className="message">{message}</p>
     </Card>
@@ -73,6 +76,7 @@ function AssignmentFinder({ departments }) {
 }
 
 export default function Users() {
+  useLanguage();
   const { openModal, editor } = useDialog();
   const { loadDepartments } = useAppState();
   const state = useLoad(loadDepartments, []);
@@ -80,8 +84,8 @@ export default function Users() {
   return (
     <>
       <PageHead
-        title="User accounts"
-        subtitle="Create institutional accounts and manage academic assignments."
+        title={t("User accounts")}
+        subtitle={t("Create institutional accounts and manage academic assignments.")}
       />
 
       <Loading state={state}>
@@ -90,19 +94,19 @@ export default function Users() {
             <ActionButton
               className="primary"
               onClick={() => editor(
-                'New institutional account',
+                t('New institutional account'),
                 [
-                  F('email', 'Email address', 'email'),
-                  opt('first_name', 'First name'),
-                  opt('last_name', 'Last name'),
-                  choice('role', 'Role', ['STUDENT', 'INSTRUCTOR', 'HEAD', 'ADMIN'], { value: 'STUDENT' }),
-                  opt('student_no', 'Student number'),
-                  choice('department', 'Department', departmentOptions(departments), {
+                  F('email', t('Email address'), 'email'),
+                  opt('first_name', t('First name')),
+                  opt('last_name', t('Last name')),
+                  choice('role', t('Role'), ['STUDENT', 'INSTRUCTOR', 'HEAD', 'ADMIN'], { value: 'STUDENT' }),
+                  opt('student_no', t('Student number')),
+                  choice('department', t('Department'), departmentOptions(departments), {
                     numeric: true,
                     required: false
                   }),
-                  opt('advisor', 'Advisor account number', 'number', { min: 1 }),
-                  opt('class_year', 'Class year', 'number', { min: 1, maxValue: 6 })
+                  opt('advisor', t('Advisor account number'), 'number', { min: 1 }),
+                  opt('class_year', t('Class year'), 'number', { min: 1, maxValue: 6 })
                 ],
                 {},
                 values => {
@@ -116,14 +120,14 @@ export default function Users() {
                 },
                 {
                   notice:
-                    'The account receives a temporary password by email and must ' +
-                    'change it at first sign-in.',
-                  submit: 'Create account',
-                  after: user => openModal('Account created', <AccountCreated user={user} />)
+                    t('The account receives a temporary password by email and must ') +
+                    t('change it at first sign-in.'),
+                  submit: t('Create account'),
+                  after: user => openModal(t('Account created'), <AccountCreated user={user} />)
                 }
               )}
             >
-              Create account
+              {t("Create account")}
             </ActionButton>
 
             <AssignmentFinder departments={departments} />

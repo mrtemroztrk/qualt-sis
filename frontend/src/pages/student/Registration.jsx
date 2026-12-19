@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Loading from '../../components/ui/Loading.jsx';
 import Paged from '../../components/ui/Paged.jsx';
@@ -12,6 +13,7 @@ import useLoad from '../../hooks/useLoad.js';
 import { date, itemNotes } from '../../utils/format.js';
 
 function RegistrationTerm({ termId, termQuery }) {
+  useLanguage();
   const { terms } = useAppState();
   const { confirmAction } = useDialog();
   const { reload } = usePage();
@@ -48,60 +50,59 @@ function RegistrationTerm({ termId, termQuery }) {
             {failures.map((result, index) => <ErrorBox key={index} error={result.reason} />)}
 
             <p className="notice copy">
-              {`Registration: ${date(term.registration_start)} – ${date(term.registration_end)}\n` +
-                `Add/drop: ${date(term.add_drop_start)} – ${date(term.add_drop_end)}`}
+              {`${t("Registration: ")}${date(term.registration_start)} – ${date(term.registration_end)}\n` +
+                `${t("Add/drop: ")}${date(term.add_drop_start)} – ${date(term.add_drop_end)}`}
             </p>
 
-            {!open && <p className="notice">Course registration is currently closed.</p>}
+            {!open && <p className="notice">{t("Course registration is currently closed.")}</p>}
 
             {plan && (
-              <Card title="Your term plan">
-                <p>{`Year ${plan.class_year} · Choose ${plan.elective_count} elective course(s).`}</p>
+              <Card title={t("Your term plan")} className="tour-plan">
+                <p>{`${t("Year ")}${plan.class_year}${t(" · Choose ")}${plan.elective_count}${t(" elective course(s).")}`}</p>
                 <DataTable
-                  headers={['Mandatory course', 'Prerequisites']}
+                  headers={[t('Mandatory course'), t('Prerequisites')]}
                   rows={plan.mandatory_courses.map(course => [
                     `${course.code} · ${course.name}`,
                     course.missing_prerequisites.length
-                      ? 'Complete: ' + course.missing_prerequisites.join(', ')
-                      : 'Met'
+                      ? t('Complete: ') + course.missing_prerequisites.join(', ')
+                      : t('Met')
                   ])}
                 />
                 <p className="muted">
-                  {'Offered electives: ' +
-                    (plan.elective_options.map(course => course.code).join(', ') || 'None')}
+                  {t('Offered electives: ') +
+                    (plan.elective_options.map(course => course.code).join(', ') || t('None'))}
                 </p>
               </Card>
             )}
 
             {retakes.length > 0 && (
-              <Card title="Retake courses">
+              <Card title={t("Retake courses")}>
                 <DataTable
-                  headers={['Course', 'Requirement']}
+                  headers={[t('Course'), t('Requirement')]}
                   rows={retakes.map(course => [
                     course.code + ' · ' + course.name,
-                    course.required ? 'Required this term' : 'No section currently required'
+                    course.required ? t('Required this term') : t('No section currently required')
                   ])}
                 />
                 <p className="muted">
-                  Retakes do not count toward credit limits. Review any timetable conflicts
-                  with your instructor.
+                  {t("Retakes do not count toward credit limits. Review any timetable conflicts with your instructor.")}
                 </p>
               </Card>
             )}
 
             {form
               ? (
-                <Card title="Your selection">
+                <Card title={t("Your selection")} className="tour-selection">
                   <Badge value={form.status} />
                   <p>
-                    {`${form.counted_credit}/${term.max_credit} counted credits · ` +
-                      `${form.counted_ects}/${term.max_ects} counted ECTS · ` +
-                      `Total: ${form.total_credit} credits / ${form.total_ects} ECTS`}
+                    {`${form.counted_credit}/${term.max_credit}${t(" counted credits · ")}` +
+                      `${form.counted_ects}/${term.max_ects}${t(" counted ECTS · ")}` +
+                      `${t("Total: ")}${form.total_credit} ${t("Credits")} / ${form.total_ects}${t(" ECTS")}`}
                   </p>
-                  {form.advisor_note && <p className="notice">{'Advisor note: ' + form.advisor_note}</p>}
+                  {form.advisor_note && <p className="notice">{t('Advisor note: ') + form.advisor_note}</p>}
 
                   <DataTable
-                    headers={['Course', 'Section', 'Notes', '']}
+                    headers={[t('Course'), t('Section'), t('Notes'), '']}
                     rows={form.items.map(item => [
                       item.section.course.code,
                       item.section.number,
@@ -109,12 +110,12 @@ function RegistrationTerm({ termId, termQuery }) {
                       <div>
                         {open && (
                           <ActionButton onClick={() => confirmAction(
-                            'Remove course?',
-                            `${item.section.course.code} will be removed. ` +
-                              'Changes require a new advisor approval.',
+                            t('Remove course?'),
+                            `${item.section.course.code}${t(" will be removed. ")}` +
+                              t('Changes require a new advisor approval.'),
                             () => request(`/api/registration/items/${item.id}/`, 'DELETE')
                           )}>
-                            Remove
+                            {t("Remove")}
                           </ActionButton>
                         )}
                       </div>
@@ -125,20 +126,20 @@ function RegistrationTerm({ termId, termQuery }) {
                     <ActionButton
                       className="primary"
                       onClick={() => confirmAction(
-                        'Submit registration?',
-                        'Send this course selection to your advisor for approval.',
+                        t('Submit registration?'),
+                        t('Send this course selection to your advisor for approval.'),
                         () => request(`/api/registration/${form.id}/submit/`, 'POST', {})
                       )}
                     >
-                      Submit to advisor
+                      {t("Submit to advisor")}
                     </ActionButton>
                   )}
                 </Card>
               )
-              : <Empty>You have not selected any courses for this term.</Empty>}
+              : <Empty>{t("You have not selected any courses for this term.")}</Empty>}
 
             {plan && (
-              <Card title="Available sections">
+              <Card title={t("Available sections")} className="tour-sections">
                 <Paged
                   path={'/api/courses/sections/' + termQuery}
                   render={section => {
@@ -157,7 +158,7 @@ function RegistrationTerm({ termId, termQuery }) {
                             section: section.id
                           }).then(reload)}
                         >
-                          {alreadyAdded ? 'Already selected' : 'Add course'}
+                          {alreadyAdded ? t('Already selected') : t('Add course')}
                         </ActionButton>
                       </SectionCard>
                     );
@@ -173,11 +174,12 @@ function RegistrationTerm({ termId, termQuery }) {
 }
 
 export default function Registration() {
+  useLanguage();
   return (
     <>
       <PageHead
-        title="Course registration"
-        subtitle="Build your course selection and send it to your advisor."
+        title={t("Course registration")}
+        subtitle={t("Build your course selection and send it to your advisor.")}
       />
       <TermGate>
         {(term, termQuery) => <RegistrationTerm key={term} termId={term} termQuery={termQuery} />}

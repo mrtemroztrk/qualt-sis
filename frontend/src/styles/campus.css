@@ -1,0 +1,138 @@
+:root {
+  --bg:#f3f6fa; --border:#e0e6ef; --text:#182c46; --muted:#576c85;
+  --primary:#1c4778; --soft:#eaf1fb; --teal:#126e68;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+body.dark-mode { --teal:#88e0cf; --soft:#25374d; --bg:#121c2a; --surface:#1a2839; --border:#34445a; --text:#f1f5fc; --muted:#b1c0d4; --input:#162233 }
+.campus-header { min-height:72px; padding:12px clamp(16px,3vw,42px); position:relative; z-index:10 }
+.brand { font-size:22px; letter-spacing:5px; line-height:1.3 }
+.brand small { margin-top:3px; font-size:9px; font-weight:650 }
+.campus-header button, .user-menu summary, .mobile-toggle, .tour-launch { display:flex; align-items:center; justify-content:center; gap:7px }
+.campus-header button { border-radius:12px; font-size:14px; font-weight:600; padding:8px 12px }
+.user-menu { position:relative }
+.user-menu summary { height:42px; width:42px; cursor:pointer; background:var(--primary); color:white; border-radius:50%; font-weight:650; font-size:14px; list-style:none }
+.user-menu summary::-webkit-details-marker { display:none }
+.user-menu>div { position:absolute; right:0; top:50px; display:grid; gap:6px; width:205px; padding:14px; border-radius:14px; background:var(--surface); border:1px solid var(--border); box-shadow:0 10px 34px #101f3924 }
+.user-menu strong { padding:6px; overflow-wrap:anywhere }
+#app.shell { grid-template-columns:246px minmax(0,1fr); max-width:1680px; min-height:calc(100vh - 72px) }
+#app aside { background:var(--surface); padding:18px 14px; min-width:0 }
+#app .mobile-toggle { display:none }
+#app .nav-group { margin-bottom:6px }
+#app .nav-group-toggle { letter-spacing:.9px; text-transform:uppercase; font-size:10.5px; text-align:left }
+#app .nav-group-items button, #app .tour-launch { display:flex; align-items:center; gap:10px; border:0; border-radius:9px; font-size:14px; padding:9px 11px; line-height:1.3 }
+#app .nav-group-items button svg, #app .tour-launch svg, .next-events svg { flex:none }
+#app :where(button:not(.primary,.tool-open,.tool-star,.assistant-toggle,.assistant-close)):hover { background:var(--soft) }
+#app .nav-group-items button[aria-current=page] { background:var(--soft); box-shadow:inset 3px 0 #248d8b; color:var(--text); font-weight:650 }
+#app .tour-launch { width:100%; background:transparent; justify-content:flex-start; text-align:left; font-weight:500; color:var(--muted); margin-top:14px; border-top:1px solid var(--border) }
+#app .content { padding:clamp(18px,2.6vw,40px); min-width:0 }
+#app .content>div { max-width:1260px; margin:auto }
+#app .card, .card.auth { border-radius:16px; box-shadow:0 3px 9px #16305204 }
+#app .card { margin-bottom:18px; padding:21px }
+#app button, input, select, textarea { border-radius:9px }
+#app button { font-weight:550; font-size:14px }
+#app .assistant-toggle { border-radius:50% }
+#app .nav-group-items button:not([aria-current=page]) { font-weight:450 }
+.teaching-brief { margin:0 0 20px; padding:20px; border-radius:18px; color:white; background:linear-gradient(115deg,#163453,#1c4b6a 65%,#14645f) }
+.teaching-brief h2 { margin:0 0 14px; color:inherit }
+.teaching-brief>div { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)) }
+#app .teaching-brief button { display:flex; flex-direction:column; align-items:start; text-align:left; gap:7px; background:#ffffff0c; border:1px solid #ffffff40; color:white; padding:15px; overflow-wrap:anywhere }
+#app .teaching-brief button:hover { background:#ffffff20 }
+.teaching-brief button span { color:#a9efe2 }
+.teaching-brief button strong { font-size:17px }
+.teaching-brief button small { margin-top:auto; color:#e4eff7 }
+#app .primary:hover { filter:brightness(1.13) }
+#app .grid { margin-bottom:18px; gap:16px }
+#app h1 { font-size:clamp(24px,2.4vw,32px); letter-spacing:-.9px }
+#app h2 { font-size:18px; letter-spacing:-.35px }
+#app th { background:var(--soft); letter-spacing:.1px; font-weight:600; text-transform:none }
+#app .table-wrap { border-radius:10px; max-width:100%; overflow:auto }
+#app td { font-size:14px }
+#app .tabs button[aria-pressed=true] { background:var(--primary); color:white }
+#app .tabs button[aria-pressed=true]:hover { background:var(--primary) }
+#app .daily-hero { padding:24px; margin-bottom:18px; border-radius:19px; background:linear-gradient(114deg,#163453,#1c4b6a 68%,#14645f); color:white }
+#app .daily-hero h1, #app .daily-hero h2 { margin:5px 0 0; font-size:26px }
+#app .daily-hero .eyebrow { color:#b7e3e5; letter-spacing:1.4px }
+#app .daily-hero .row { margin:0 0 22px }
+#app .daily-hero .row button { display:flex; gap:8px; align-items:center; background:#ffffff10; border-color:#ffffff59; color:white; border-radius:10px }
+#app .daily-hero .row button:hover { background:#ffffff26 }
+.next-events,.brief-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+#app .next-events button { display:flex; align-items:center; gap:14px; border:1px solid #ffffff33; border-radius:13px; color:white; text-align:left; padding:17px; background:#ffffff12 }
+#app .next-events button:hover { background:#ffffff26 }
+.next-events .event-icon { display:grid; place-items:center; color:#9ce9dc; border-radius:12px; background:#57cbb529; width:44px; height:44px; flex:none }
+.next-events button+button .event-icon { color:#ffdc96; background:#ecb65529 }
+.next-events button>span:nth-child(2) { display:grid; flex:1; gap:4px; min-width:0; overflow-wrap:anywhere }
+.next-events b { font-size:16px }
+.next-events small,.next-events span span { color:#d7e8f6; font-size:13px; font-weight:450 }
+.brief-columns>* { min-width:0 }
+#app .recommendation { background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 95%,#23b4a2),var(--surface)); border-color:color-mix(in srgb,var(--border) 65%,#28b0a2) }
+.study-suggestion { padding:12px 0; border-top:1px solid var(--border) }
+.study-suggestion h3 { font-size:18px; margin:14px 0 4px; line-height:1.35 }
+.study-suggestion p { font-size:14px; color:var(--muted) }
+.label-chip { display:inline-block; padding:5px 10px; font-weight:650; font-size:12px; border-radius:8px; color:var(--teal); background:color-mix(in srgb,var(--surface) 89%,#36baa7) }
+.study-time { display:flex; gap:9px; align-items:center; font-weight:600; margin-bottom:14px; font-size:14px }
+.study-hours { margin:12px 0 18px }
+.study-hours summary,.outcome summary { font-weight:600; color:var(--teal); cursor:pointer }
+#app .brief-link { padding:6px 0; border:0; background:transparent; color:var(--teal); text-align:left; margin-top:5px }
+.week-preview { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin-bottom:14px }
+#app .week-preview button { display:grid; justify-items:center; gap:4px; padding:7px 0; color:var(--muted); border:1px solid transparent; min-width:0; background:transparent; font-size:12px }
+#app .week-preview button:hover { background:var(--soft) }
+#app .week-preview button[aria-pressed=true] { background:var(--teal); color:var(--surface) }
+.week-preview b { font-size:16px }
+.week-preview i { height:5px; width:5px; border-radius:50% }
+.week-preview .has-events { background:var(--teal) }
+.week-preview [aria-pressed=true] .has-events { background:currentColor }
+#app .agenda h3 { margin:15px 0 6px; font-size:13px; color:var(--muted); font-weight:550 }
+#app .agenda-event { width:100%; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; text-align:left; padding:12px 5px; border:0; border-top:1px solid var(--border); border-radius:0; background:transparent }
+.agenda-event time { font-variant-numeric:tabular-nums; border-right:3px solid #658edc; padding-right:13px }
+.event-library time { border-color:#ab80d8 }
+.event-calendar time { border-color:#e6a446 }
+.event-study time { border-color:#219f8c }
+.agenda-event small { display:block; margin-top:3px; font-size:12px }
+.agenda-event b { font-size:14px; overflow-wrap:anywhere }
+#app .mini-score { display:grid; grid-template-columns:1fr auto; align-items:center; text-align:left; padding:16px; gap:6px; min-width:0 }
+.mini-score span { overflow-wrap:anywhere }
+.mini-score strong { font-size:22px; color:var(--teal) }
+.mini-score small { grid-column:1/-1 }
+.demo-refresh { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin-bottom:18px }
+#app .demo-refresh button { background:transparent; font-size:12px; color:var(--muted) }
+#app .outcome h2 { margin:0 }
+.outcome .row>strong { font-size:23px }
+.outcome details { border-top:1px solid var(--border); padding:14px 0 4px }
+.source-row { display:grid; gap:12px; grid-template-columns:1fr 1fr 112px; border-bottom:1px solid var(--border); padding:16px 0; font-size:14px }
+.source-row small { display:inline-block; margin-right:6px }
+.source-row>div:last-child { display:grid }
+.formula { margin-top:12px; padding:14px; background:var(--soft); font-weight:650; border-radius:10px; font-variant-numeric:tabular-nums }
+.calculation p { color:var(--muted); font-size:14px }
+.tour-panel .tour-language { font-size:17px }
+.tour-return { color:var(--teal); width:100%; margin-bottom:14px }
+@media(max-width:1080px) {
+  .next-events,.brief-columns { grid-template-columns:1fr }
+  #app .brief-columns .card:first-child { margin-bottom:0 }
+}
+@media(max-width:800px) {
+  #app.shell { display:block }
+  #app .mobile-toggle { display:flex; margin:12px 16px 0 }
+  #app .assistant:not(:has(.assistant-panel)) { position:absolute; top:89px; right:16px; bottom:auto; z-index:5 }
+  #app .assistant-toggle { width:42px; height:42px; padding:0 }
+  #app .assistant-toggle svg { width:21px; height:21px }
+  #app aside { display:none }
+  #app aside.expanded { display:block; padding:10px 18px }
+  #app .nav-group, #app .nav-group-toggle { display:flex; flex-wrap:wrap; width:100% }
+  #app .nav-group-items, #app nav { display:grid; width:100%; gap:3px }
+  #app .nav-group-items[hidden] { display:none }
+  #app .nav-group-items button { width:100%; white-space:normal }
+  #app .content { padding:16px }
+  #app .daily-hero, #app .card { padding:16px }
+  #app .next-events button { padding:11px; gap:9px }
+  #app .next-events b { font-size:14px }
+  #app .next-events .event-icon { width:32px; height:32px }
+  .campus-header .row { gap:5px }
+  .campus-header .brand small { max-width:110px; font-size:8px }
+  .campus-header button { padding:7px 9px }
+  .source-row { grid-template-columns:1fr; gap:7px }
+  .source-row>div:last-child { display:block }
+  #app .daily-hero h1, #app .daily-hero h2 { font-size:22px }
+  .next-events { gap:9px }
+  #app button { min-height:42px }
+  .tour-panel { z-index:60 }
+}

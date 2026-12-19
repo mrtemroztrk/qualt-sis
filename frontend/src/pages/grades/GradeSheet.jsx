@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { useRef, useState } from 'react';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Loading from '../../components/ui/Loading.jsx';
@@ -9,13 +10,13 @@ import useLoad from '../../hooks/useLoad.js';
 import { gradeStudentName } from '../../utils/format.js';
 
 const componentFields = () => [
-  choice('kind', 'Component type', [
+  choice('kind', t('Component type'), [
     'MIDTERM', 'FINAL', 'PROJECT', 'ASSIGNMENT', 'QUIZ', 'ATTENDANCE', 'OTHER'
   ]),
-  F('name', 'Component name', 'text', { max: 120 }),
-  num('weight', 'Weight (%)', { min: 0, maxValue: 100 }),
-  num('max_score', 'Maximum score', { min: 0.01 }),
-  num('display_order', 'Display order', { min: 1, value: 1 })
+  F('name', t('Component name'), 'text', { max: 120 }),
+  num('weight', t('Weight (%)'), { min: 0, maxValue: 100 }),
+  num('max_score', t('Maximum score'), { min: 0.01 }),
+  num('display_order', t('Display order'), { min: 1, value: 1 })
 ];
 
 function openGradeEntry(editor, component, sheet, after) {
@@ -27,7 +28,7 @@ function openGradeEntry(editor, component, sheet, after) {
       required: false,
       min: 0,
       maxValue: Number(component.max_score),
-      help: 'Leave blank to remove this grade.'
+      help: t('Leave blank to remove this grade.')
     }
   ));
 
@@ -37,7 +38,7 @@ function openGradeEntry(editor, component, sheet, after) {
   });
 
   editor(
-    'Grades - ' + component.name,
+    t('Grades - ') + component.name,
     fields,
     initial,
     values => request(`/api/grades/teaching/components/${component.id}/grades/`, 'POST', {
@@ -47,14 +48,15 @@ function openGradeEntry(editor, component, sheet, after) {
       }))
     }),
     {
-      notice: `Enter scores from 0 to ${component.max_score}. Blank values remove a grade.`,
-      submit: 'Save grades',
+      notice: `${t("Enter scores from 0 to ")}${component.max_score}${t(". Blank values remove a grade.")}`,
+      submit: t('Save grades'),
       after
     }
   );
 }
 
 function ComponentCard({ component, sheet, refresh }) {
+  useLanguage();
   const { editor, confirmAction } = useDialog();
   const upload = useRef(null);
   const base = `/api/grades/teaching/components/${component.id}/`;
@@ -70,45 +72,45 @@ function ComponentCard({ component, sheet, refresh }) {
     <Card title={component.name}>
       <Badge value={component.kind} />
       <p className="muted">
-        {`${component.weight}% - max ${component.max_score} - ${component.grade_count} grades`}
+        {`${component.weight}${t("% - max ")}${component.max_score} - ${component.grade_count} grades`}
       </p>
       {component.is_published && <Badge value="Published" />}
 
       <div className="row">
         <ActionButton onClick={() => openGradeEntry(editor, component, sheet, refresh)}>
-          Enter grades
+          {t("Enter grades")}
         </ActionButton>
         <ActionButton onClick={() => download(base + 'grades/template/', `${component.name || 'grades'}.csv`)}>
-          Download template
+          {t("Download template")}
         </ActionButton>
         <ImportButton inputRef={upload} onFile={importFile} />
         <ActionButton onClick={() => editor(
-          'Edit grading component',
+          t('Edit grading component'),
           componentFields(),
           component,
           values => request(base, 'PATCH', values),
           { after: refresh }
         )}>
-          Edit
+          {t("Edit")}
         </ActionButton>
         <ActionButton onClick={() => request(
           base + (component.is_published ? 'unpublish/' : 'publish/'),
           'POST',
           {}
         ).then(refresh)}>
-          {component.is_published ? 'Unpublish' : 'Publish'}
+          {component.is_published ? t('Unpublish') : t('Publish')}
         </ActionButton>
         {!component.grade_count && !component.is_published && (
           <ActionButton
             className="danger"
             onClick={() => confirmAction(
-              'Delete component?',
-              'This component has no grades and can be removed.',
+              t('Delete component?'),
+              t('This component has no grades and can be removed.'),
               () => request(base, 'DELETE'),
               refresh
             )}
           >
-            Delete
+            {t("Delete")}
           </ActionButton>
         )}
       </div>
@@ -118,6 +120,7 @@ function ComponentCard({ component, sheet, refresh }) {
 
 /** "Import CSV": opens the file picker and uploads the chosen file. */
 function ImportButton({ inputRef, onFile }) {
+  useLanguage();
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -140,7 +143,7 @@ function ImportButton({ inputRef, onFile }) {
     <>
       <input ref={inputRef} type="file" accept=".csv,text/csv" hidden onChange={change} />
       <button type="button" disabled={busy} onClick={() => inputRef.current.click()}>
-        Import CSV
+        {t("Import CSV")}
       </button>
       {error && <p className="message" role="alert">{error.message}</p>}
     </>
@@ -149,6 +152,7 @@ function ImportButton({ inputRef, onFile }) {
 
 /** Teacher view of one section: components, actions and the grade table. */
 export default function GradeSheet({ sectionId, onBack }) {
+  useLanguage();
   const { editor } = useDialog();
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion(value => value + 1);
@@ -163,39 +167,39 @@ export default function GradeSheet({ sectionId, onBack }) {
       {sheet => (
         <>
           <Card title={`${sheet.section.course_code} - ${sheet.section.course_name}`}>
-            <p>{`Section ${sheet.section.number} - ${sheet.section.term}`}</p>
-            <p className="muted">{`Total component weight: ${sheet.weight_total}%`}</p>
-            <button type="button" onClick={onBack}>Back to sections</button>
+            <p>{`${t("Section ")}${sheet.section.number} - ${sheet.section.term}`}</p>
+            <p className="muted">{`${t("Total component weight: ")}${sheet.weight_total}%`}</p>
+            <button type="button" onClick={onBack}>{t("Back to sections")}</button>
           </Card>
 
-          <Card title="Grading components">
+          <Card title={t("Grading components")}>
             <ActionButton
               className="primary"
               onClick={() => editor(
-                'New grading component',
+                t('New grading component'),
                 componentFields(),
                 { weight: 0, max_score: 100, display_order: sheet.components.length + 1 },
                 values => request(`/api/grades/teaching/sections/${sectionId}/components/`, 'POST', values),
                 { after: refresh }
               )}
             >
-              Add component
+              {t("Add component")}
             </ActionButton>
 
             {sheet.components.map(component => (
               <ComponentCard key={component.id} component={component} sheet={sheet} refresh={refresh} />
             ))}
 
-            {!sheet.components.length && <Empty>No grading components have been created.</Empty>}
+            {!sheet.components.length && <Empty>{t("No grading components have been created.")}</Empty>}
           </Card>
 
-          <Card title="Grade sheet">
+          <Card title={t("Grade sheet")}>
             <DataTable
               headers={[
-                'Student',
+                t('Student'),
                 ...sheet.components.map(component => component.name),
-                'Average',
-                'Graded weight'
+                t('Average'),
+                t('Graded weight')
               ]}
               rows={sheet.students.map(student => [
                 gradeStudentName(student),

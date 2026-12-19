@@ -95,6 +95,7 @@ export function fromRaw(field, raw) {
     return raw === '' ? null : Number(raw);
   }
 
+  if (field.type === 'date' && !raw) return null;
   if (field.type === 'datetime') return raw ? new Date(raw).toISOString() : null;
 
   if (field.type === 'lines') {

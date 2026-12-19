@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import ActionButton from './ActionButton.jsx';
 import { Empty, ErrorBox } from './basic.jsx';
@@ -8,6 +9,7 @@ import { nextPath, request } from '../../api/client.js';
  * `render(item)` returns the element for one item (or null to skip it).
  */
 export default function Paged({ path, render, itemKey = item => item.id }) {
+  useLanguage();
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(null);
   const [error, setError] = useState(null);
@@ -57,13 +59,13 @@ export default function Paged({ path, render, itemKey = item => item.id }) {
       <div>
         {rendered}
         {loaded && !rendered.length && <Empty />}
-        {!loaded && !error && <p className="muted">Loading…</p>}
+        {!loaded && !error && <p className="muted">{t("Loading…")}</p>}
         <ErrorBox error={error} />
       </div>
       <div className="row">
         {error
-          ? <ActionButton onClick={retry}>Retry</ActionButton>
-          : next && <ActionButton onClick={() => load(next)}>Load more</ActionButton>}
+          ? <ActionButton onClick={retry}>{t("Retry")}</ActionButton>
+          : next && <ActionButton onClick={() => load(next)}>{t("Load more")}</ActionButton>}
       </div>
     </>
   );

@@ -91,6 +91,12 @@ def build_tools(user):
         params = {"term": term_id} if term_id else {}
         return as_text(call_api(user, "/api/grades/mine/", params))
 
+    def get_my_progress() -> str:
+        """Students only: own academic warnings and the published assessments behind them."""
+        if user.role != "STUDENT":
+            return as_text({"error": NOT_ALLOWED})
+        return as_text(call_api(user, "/api/automations/progress/"))
+
     def get_my_teaching_sections(term_id: int | None = None) -> str:
         """Instructors and department heads only: the course sections they teach."""
         params = {"term": term_id} if term_id else {}
@@ -112,6 +118,7 @@ def build_tools(user):
         list_terms,
         get_my_schedule,
         get_my_grades,
+        get_my_progress,
         get_my_teaching_sections,
     )
     return [StructuredTool.from_function(function) for function in functions]

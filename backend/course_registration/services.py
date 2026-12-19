@@ -181,19 +181,31 @@ def _check_limits(term, courses):
 
 
 @transaction.atomic
-def add_section(student_id, section_id):
+def add_section(student_id, section_id, *, offer_id=None):
     student = _lock_student(student_id)
     section = get_object_or_404(
         Section.objects.select_for_update(of=("self",)).select_related("course", "term"),
         pk=section_id,
     )
+    from automations.planning.waitlist.services import claim_seat
+
+    is_retake = validate_choice(student, section)
+    claim_seat(student, section, offer_id)
+    registration, _ = Registration.objects.get_or_create(student=student, term=section.term)
+    RegistrationItem.objects.create(registration=registration, section=section, is_retake=is_retake)
+    _reopen(registration)
+    return registration
+
+
+def validate_choice(student, section):
+    """Check academic eligibility without taking a seat or opening a draft."""
     term, course = section.term, section.course
     _require_open(term, timezone.now())
     if not course.is_active:
         raise RegistrationConflict("course_inactive", "This course is not open for registration.")
 
-    registration, _ = Registration.objects.get_or_create(student=student, term=term)
-    items = _current_items(registration)
+    registration = Registration.objects.filter(student=student, term=term).first()
+    items = _current_items(registration) if registration else []
     for item in items:
         if item.section_id == section.pk:
             raise RegistrationConflict("already_added", "This section is already on your form.")
@@ -201,9 +213,6 @@ def add_section(student_id, section_id):
             raise RegistrationConflict("same_course", "You already have another section of this course.")
 
     is_retake = _check_plan_allows(_plan_for(student, term), course, items, student)
-
-    if section.registration_items.count() >= section.quota:
-        raise RegistrationConflict("quota_full", "This section is full.")
 
     if not is_retake:
         _check_limits(term, _counted_courses(items) + [course])
@@ -223,9 +232,7 @@ def add_section(student_id, section_id):
     if missing:
         raise RegistrationConflict("prerequisite_missing", f"Complete first: {', '.join(missing)}.")
 
-    RegistrationItem.objects.create(registration=registration, section=section, is_retake=is_retake)
-    _reopen(registration)
-    return registration
+    return is_retake
 
 
 @transaction.atomic

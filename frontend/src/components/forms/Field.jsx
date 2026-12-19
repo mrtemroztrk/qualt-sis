@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { optionPair } from './fields.js';
 
 /**
@@ -5,6 +6,7 @@ import { optionPair } from './fields.js';
  * `value` is the raw input value; `onChange` receives the new raw value.
  */
 export default function Field({ field, value, onChange, error, disabled, required }) {
+  useLanguage();
   const isCheckbox = field.type === 'checkbox';
   const isRequired = required ?? (
     field.required !== false && !isCheckbox && field.type !== 'multi'
@@ -38,12 +40,13 @@ export default function Field({ field, value, onChange, error, disabled, require
             : event.target.value
         )}
       >
-        {!multiple && <option value="">Choose…</option>}
+        {!multiple && <option value="">{t("Choose…")}</option>}
         {(field.options || []).map(option => {
           const [optionValue, optionLabel] = optionPair(option);
           return (
             <option key={optionValue} value={String(optionValue)}>
-              {optionLabel}
+              {['weekday', 'season', 'audience', 'kind', 'role', 'visibility', 'status'].includes(field.name)
+                ? t(optionLabel) : optionLabel}
             </option>
           );
         })}
@@ -80,9 +83,9 @@ export default function Field({ field, value, onChange, error, disabled, require
 
   return (
     <label className={isCheckbox ? 'check' : 'field'}>
-      {isCheckbox ? <>{input}<span>{field.label}</span></> : <><span>{field.label}</span>{input}</>}
-      {field.help && <small className="help">{field.help}</small>}
-      <small className="field-error">{error}</small>
+      {isCheckbox ? <>{input}<span>{t(field.label)}</span></> : <><span>{t(field.label)}</span>{input}</>}
+      {field.help && <small className="help">{t(field.help)}</small>}
+      <small className="field-error">{t(error)}</small>
     </label>
   );
 }
