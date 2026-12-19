@@ -7,6 +7,7 @@ import { date } from '../../../../utils/format.js';
 import { base, Run, useResource } from '../../components/shared.jsx';
 
 const destinations = {
+  digest: 'digest',
   exam: 'calendar', 'exam-change': 'calendar', 'teaching-exam': 'calendar',
   revision: 'revision', review: 'advising', decision: 'advising',
   health: 'sections', report: 'sections', gap: 'policies', progress: 'progress',
@@ -18,13 +19,13 @@ const studentPages = {
   room: ['/library', 'Library'], consent: ['/sharing', 'Sharing permissions'],
 };
 
-export default function Inbox({ tabs, open }) {
+export default function Inbox({ tools, open }) {
   const [state, refresh] = useResource('inbox/');
   const navigate = useNavigate();
   const { is } = useAuth();
   function shortcut(category) {
-    const target = tabs.find(([id]) => id === destinations[category]);
-    if (target) return <button onClick={() => open(target[0])}>Open {target[1]}</button>;
+    const target = tools.find(tool => tool.id === destinations[category]);
+    if (target) return <button onClick={() => open(target.id)}>Open {target.title}</button>;
     const page = studentPages[category];
     if (page && is('STUDENT')) {
       return <button onClick={() => navigate(page[0])}>Open {page[1]}</button>;

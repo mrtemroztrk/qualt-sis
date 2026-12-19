@@ -1,9 +1,11 @@
 # Academic automations
 
-Open **General → Automations** after signing in. The page lives in
+Open **General → Automation Center** after signing in. The page lives in
 [`frontend/src/pages/automations`](../../frontend/src/pages/automations).
 The Django app owns its tables, API, scheduled jobs and tests. Existing course,
 grade, registration and outcome modules remain the source of academic records.
+
+[Türkçe ekran ve kod haritası](KOD_HARITASI.md) · [Card registry](../../frontend/src/pages/automations/registry.js)
 
 ## Run locally
 
@@ -26,35 +28,34 @@ assistant, follow the [assistant setup](../assistant/README.md). The student too
 
 Use one scheduler. Celery Beat sends tasks through Redis to the worker. PostgreSQL
 holds the resulting records. No Redis port is published to the host.
-[Jobs](jobs.py) defines two intervals.
+[Jobs](jobs.py) defines the schedules.
 
 | Interval | Operation |
 | --- | --- |
 | 60 seconds | Expire offers, promote waiting students, check registration decisions and send deadline reminders |
 | 5 minutes | Evaluate progress, refresh reports, check department coverage and send revision reminders |
+| Monday 08:00 Istanbul | Send one in-app digest to eligible accounts with pending items |
+
+The digest screen reads live data from now to the next Monday at midnight in Istanbul.
+For a separate manual digest run on a demo database, use
+`docker compose exec web python manage.py run_automations --job digest`.
+This contacts all eligible accounts through the app inbox. A second run does
+not duplicate an existing digest for the same account and week.
 
 Run `docker compose logs --tail=30 scheduler worker` to check delivery. Restart
 the worker and scheduler after changing Python code. The management command
-`run_automations` runs both tasks once in the foreground, including real writes.
+`run_automations` runs the seven regular checks once in the foreground, including real writes.
 Use it on a test database to demonstrate a change without waiting. Refresh the
 tab after a task finishes. All reminders go to the in-app Inbox.
 
 ## What to show in a code review
 
-| Feature | Django source | React page | Rule |
-| --- | --- | --- | --- |
-| Early warnings | [monitoring.py](monitoring.py) | Progress | Reuse published scores and approved enrollments. Count each graded component once per PO. |
-| Accreditation | [reports.py](reports.py), [exports.py](exports.py) | Report | Show coverage, mean, distribution, target attainment, PO weights and the prior offering of the same course and section number. |
-| Syllabus | [syllabus.py](syllabus.py) | Syllabus | Extract a draft from a text PDF. Save only reviewed items in one transaction. |
-| Academic checks | [health.py](health.py) | Policies, Report | Flag missing grades, weights, assessments, outcomes and links. |
-| Course waitlist | [waitlist.py](waitlist.py) | Waitlist | Offer a released seat to the first eligible student, then recheck on acceptance. |
-| Notifications | [notifications.py](notifications.py) | Inbox | A unique recipient and event key prevent duplicate reminders. |
-| Exam conflicts | [exams.py](exams.py) | [ExamSchedule](../../frontend/src/pages/automations/ExamSchedule.jsx) | Count distinct approved students with an overlap. Check the instructor separately. |
-| Exam calendar | [calendar_export.py](calendar_export.py) | [ExamCalendar](../../frontend/src/pages/automations/ExamCalendar.jsx) | Export the same personal agenda as a UTF-8 iCalendar file. |
-| Registration tracking | [advising.py](advising.py) | [Advising](../../frontend/src/pages/automations/Advising.jsx) | Prioritize pending forms for the current advisor and notify students of decisions. |
-| Revision planning | [revision.py](revision.py) | [Revision](../../frontend/src/pages/automations/Revision.jsx) | Rank active LOs for each assessment using published grades from its section. |
+Find a card in [registry.js](../../frontend/src/pages/automations/registry.js).
+For each category and feature, look under the same path in
+`backend/automations/` and `frontend/src/pages/automations/`. The
+[code map](KOD_HARITASI.md) links every screen to its API, service and test.
 
-[urls.py](urls.py) lists routes. [views.py](views.py) handles requests and
+[urls.py](urls.py) lists routes. Each feature has its own views. The shared
 [access.py](access.py) checks section scope. Registration calls `claim_seat`
 inside the existing transaction after locking the student and section.
 The catalog and quota editor count unexpired offers as occupied seats. Changing
@@ -69,6 +70,10 @@ first password change. The server checks ownership independently of the UI.
 | Path | Method | Access and behavior |
 | --- | --- | --- |
 | `inbox/` | GET, POST | Latest 100 personal messages. The category links each notice to the appropriate screen. POST marks personal messages read. |
+| `digest/` | GET | Upcoming exams, registration deadlines and other personal tasks for the current campus week. |
+| `matrix/?department=<id>` | GET | HEAD for own department, ADMIN for any. Each cell contains active LO links and their relative weights. |
+| `runs/` | GET | ADMIN only. Ten latest requests per job, status, duration inputs, processed records and new notices. |
+| `runs/<key>/` | POST | ADMIN only. Enqueue an allowlisted job. Returns 202, 409 if already active or 503 if the queue is unavailable. |
 | `progress/` | GET | Students see themselves, advisors their advisees, heads also their department, admins all. |
 | `policies/` | GET, PUT | HEAD for own department, ADMIN for any. Send `{"department":1,"risk":50,"target":70,"minimum":2}`. |
 | `sections/`, `sections/<id>/` | GET | Students see approved weeks and scheduled assessments. Staff see taught or managed sections and reports. |
@@ -85,7 +90,7 @@ first password change. The server checks ownership independently of the UI.
 
 ## Rehearse with test accounts
 
-1. **Course setup.** Choose an empty section. Under Section reports, import a
+1. **Course setup.** Choose an empty section. Under Import a syllabus, import a
    searchable PDF with one item per line as shown below. The assigned instructor
    saves assessments. A department head saves outcomes for their own mandatory
    courses, and ADMIN can save outcomes for any course. Either can save weekly
@@ -123,7 +128,7 @@ first password change. The server checks ownership independently of the UI.
    for a single reminder. Other triggers include registration closing within
    48 hours, room bookings starting within 30 minutes and unanswered feedback
    sharing requests after 24 hours. The reminder contains no feedback text.
-6. **Conflict preview.** In Section reports, choose a date and duration and
+6. **Conflict preview.** In Schedule an exam, choose a date and duration and
    click Check conflicts. Previewing writes nothing. Save a second assessment
    that overlaps the first by 15 minutes. The API checks again on save and
    returns HTTP 409 for an overlap unless the teacher explicitly sends
@@ -134,21 +139,37 @@ first password change. The server checks ownership independently of the UI.
 7. **Exam calendar.** Open Exam calendar as the student, inspect the overlap
    and download the file. Move or cancel a future exam as the instructor.
    Check the student's Inbox. Imported calendar files do not sync changes.
-   Re-export after edits. See [the exam tests](tests/test_exams.py).
+   Re-export after edits. See [the exam tests](planning/exam_calendar/tests.py).
 8. **Registration.** Submit a draft, run one cycle and open Pending reviews
    as the current advisor. Forms become urgent after 24 hours or within
    24 hours of closing. Return the form with a note, run again and open
    Registration status as the student. The existing Advisor review screen
    still handles decisions. The worker polls current forms and decisions
    from the last 24 hours. Intermediate states between runs can be missed.
-   See [the advising tests](tests/test_advising.py).
+   See [the advising tests](planning/registration_tracker/tests.py).
 9. **Revision.** Schedule a final within seven days. Link it to two LOs
    measured by an earlier published quiz. Set the department target between
    the two scores. The student's Revision plan highlights the lower result.
    Class revision ranks topics by the number below target and excludes
    unmeasured students. The worker sends one reminder per scheduled time to
    each student with a below-target topic and to the instructor if anyone
-   needs revision. See [the revision tests](tests/test_revision.py).
+   needs revision. See [the revision tests](academic/revision_planner/tests.py).
+
+## Run history
+
+ADMIN can open Run history and expand a job. A request can come from Beat,
+the management command or the Run now button. The manual action needs Redis
+and a running worker. It executes the same handler as the scheduled version.
+The database reserves one active request per job. On the next request, a queue
+wait of 15 minutes or a running time of one hour is treated as a timeout.
+Check worker logs before retrying a long-running task. A timeout does not
+terminate the original process.
+
+Processed counts refer to the records examined by that job, such as sections
+for reports, accounts for the digest and exams for revision reminders.
+The notice count tracks new inbox entries linked to that specific run.
+Only the latest ten requests per job are displayed. Historical rows remain
+in PostgreSQL. Consider a retention policy before a long-term deployment.
 
 ## Tests
 

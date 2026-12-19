@@ -39,9 +39,7 @@ export default function Syllabus({ path, manages, teaches, refresh }) {
     refresh();
   }
   const bind = key => ({ rows: draft[key], change: rows => setDraft({ ...draft, [key]: rows }) });
-  return <Card>
-    <details>
-      <summary><strong>Import a syllabus</strong></summary>
+  return <Card title="Review a course PDF">
       <p>Upload a searchable PDF (3 MB, 30 pages max). Use separate lines such as “LO1: Data modelling”, “Week 1: Tables” and “Final 60%”.</p>
       <p>Existing records are kept. Remove duplicates before saving. Only the assigned instructor can save assessments. Course outcomes require a department head or administrator.</p>
       <Row>
@@ -63,6 +61,5 @@ export default function Syllabus({ path, manages, teaches, refresh }) {
           <button onClick={() => setDraft(null)}>Discard draft</button>
         </Row>
       </>}
-    </details>
   </Card>;
 }

@@ -11,7 +11,7 @@ ALL = None
 
 # (menu group, menu label, roles that can open it or ALL, what the page is for)
 PAGES = [
-    ("General", "Automations", ALL, "Inbox and progress. Students and teachers have exam calendars and revision plans. Students can join a waitlist. Staff can review section reports and import a syllabus."),
+    ("General", "Automation Center", ALL, "Inbox and progress. Students and teachers have exam calendars and revision plans. Students can join a waitlist. Staff can review section reports and import a syllabus. Heads and admins can open Curriculum matrix. Only admins see Run history."),
     ("General", "Overview", ALL, "start page with the latest official announcements and shortcuts"),
     ("General", "Announcements", ALL, "official notices and the student board"),
     ("General", "Course catalog", ALL, "all course sections of a term with hours, instructor and free seats"),
@@ -52,8 +52,8 @@ Steps for a student:
 Rules: a seat is taken when you add a section. Limits are the quota, the term credit and ECTS limit (default 24 credits, 30 ECTS) and no time clashes. A mandatory course whose prerequisite you have not passed is locked.
 Retakes (alttan ders): a failed mandatory course from a lower class year that is open this term is required on the form. It may clash with other hours and does not count toward the credit limit.
 In add-drop, any change sends the form back to draft, so it needs a new approval. Weekly schedule shows the last approved form until then.
-For a full section, open General > Automations > Waitlist. Accept a seat before the deadline and submit the updated draft for approval.
-Students can track the form under General > Automations > Registration status. Advisors see Pending reviews.
+For a full section, open General > Automation Center > Waitlist. Accept a seat before the deadline and submit the updated draft for approval.
+Students can track the form under General > Automation Center > Registration status. Advisors see Pending reviews.
 Advisors (instructors and heads): Course and term operations > Advisor review, then Approve or Return for changes (a note is required to return).
 The advisor of a student is set by the ADMIN in User accounts.""",
 
@@ -80,7 +80,7 @@ Steps for HEAD or ADMIN:
 5. See a student's PO scores: Student profiles tab > Open profile.
 Steps for an instructor: Academic > Learning outcomes > Open outcome matrix on a section > Edit component links.
 Students see their own PO scores on Academic > Learning outcomes. An outcome nothing has measured yet shows no score, not zero.
-General > Automations > My progress explains each student's own PO scores and alerts. Staff can open Section reports for checks and downloads.
+General > Automation Center > My progress explains each student's own PO scores and alerts. Staff can open Section reports for checks and downloads.
 Grading components must exist first (instructors add them in Grades).""",
 
     "library": """\
@@ -110,7 +110,7 @@ User accounts (ADMIN): Create account for a new user, or Find account to set dep
 
     "not_in_app": """\
 Users never need files, code, a .env file, API keys, servers or a terminal. Everything is done on the app's pages in the browser.
-Students and teachers can download upcoming assessment dates from General > Automations > Exam calendar. The assigned teacher sets dates and checks overlaps in Section reports.
+Students and teachers can download upcoming assessment dates from General > Automation Center > Exam calendar. The assigned teacher sets dates and checks overlaps in Schedule an exam.
 Use Revision plan as a student or Class revision as a teacher to review learning outcomes before the exam.
 Not in this app: attendance page, GPA or transcript, tuition or payments, email inbox, direct messages between students, online password reset.
 The assistant only reads information. It cannot register you, change grades, book rooms or edit anything.""",

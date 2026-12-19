@@ -1,0 +1,62 @@
+.automation .center-back { margin-bottom: 16px; }
+.center-heading, .center-update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.center-heading { margin-bottom: 20px; }
+.center-heading h1 { margin-bottom: 4px; }
+#app .center-heading input { width: min(340px, 100%); }
+.center-updates {
+  padding: 8px 20px 16px;
+  background: var(--surface);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid #41988e;
+}
+.center-updates h2 { margin: 0; font-size: 17px; }
+.center-updates button { font-size: 14px; min-height: 36px; }
+.center-update { border-top: 1px solid var(--border); padding: 10px 0 4px; font-size: 14px; }
+.center-update span { overflow-wrap: anywhere; }
+.tool-group { margin: 26px 0; }
+.tool-group h2 { font-size: 18px; }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr)); gap: 14px; }
+.tool-card { position: relative; min-width: 0; }
+.tool-card svg {
+  width: 20px; height: 20px; stroke-width: 1.7; stroke: currentColor;
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.tone-updates { --tint: #def4ed; --ink: #16635a; }
+.tone-academic { --tint: #e2effe; --ink: #25558d; }
+.tone-planning { --tint: #eee8fc; --ink: #664899; }
+.tone-teaching { --tint: #e7f0de; --ink: #376135; }
+.tone-quality { --tint: #faead7; --ink: #8b4e22; }
+.tone-operations { --tint: #e2e9ef; --ink: #344a61; }
+#app .tool-card .tool-open {
+  display: flex; flex-direction: column; align-items: start; text-align: left;
+  border-radius: 10px; width: 100%; height: 100%; padding: 18px; gap: 5px;
+}
+.tool-open:hover { border-color: var(--ink); box-shadow: 0 3px 10px #192c4910; }
+.tool-open svg {
+  width: 38px; height: 38px; border-radius: 9px; padding: 8px; margin-bottom: 7px;
+  color: var(--ink); background: var(--tint);
+}
+.tool-open strong { font-size: 16px; }
+.tool-open span { font-size: 14px; color: var(--muted); line-height: 1.45; }
+#app .tool-card .tool-star {
+  position: absolute; right: 9px; top: 10px; width: 44px; height: 44px; padding: 0;
+  border: 0; display: grid; place-items: center; background: transparent; color: var(--muted);
+}
+#app .tool-card .tool-star:hover { background: var(--soft); }
+.tool-star[aria-pressed=true] svg { color: #986202; fill: #ffd376; }
+@media (max-width: 1100px) { .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 580px) {
+  .tool-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #app .tool-card .tool-open { padding: 14px 54px 14px 62px; }
+  .tool-open svg { position: absolute; top: 15px; left: 13px; }
+  #app .center-heading input { width: 100%; }
+  .center-update { gap: 3px; }
+  .center-updates { padding-inline: 14px; }
+}

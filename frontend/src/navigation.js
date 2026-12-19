@@ -1,5 +1,5 @@
 import Overview from './pages/general/Overview.jsx';
-import Automations from './pages/automations/Automations.jsx';
+import AutomationCenter from './pages/automations/AutomationCenter.jsx';
 import Announcements from './pages/general/Announcements.jsx';
 import Catalog from './pages/general/Catalog.jsx';
 import Registration from './pages/student/Registration.jsx';
@@ -27,7 +27,7 @@ const ALL = null;
  */
 export const PAGES = {
   overview: { path: '/overview', label: 'Overview', roles: ALL, component: Overview },
-  automations: { path: '/automations', label: 'Automations', roles: ALL, component: Automations },
+  automations: { path: '/automations', label: 'Automation Center', roles: ALL, component: AutomationCenter },
   announcements: { path: '/announcements', label: 'Announcements', roles: ALL, component: Announcements },
   catalog: { path: '/catalog', label: 'Course catalog', roles: ALL, component: Catalog },
 
