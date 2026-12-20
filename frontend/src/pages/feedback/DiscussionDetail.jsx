@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Loading from '../../components/ui/Loading.jsx';
 import Paged from '../../components/ui/Paged.jsx';
@@ -11,7 +12,7 @@ import { date } from '../../utils/format.js';
 import { Conditions } from './shared.jsx';
 
 export const openDiscussionDetail = (dialog, id) =>
-  dialog.openModal('Discussion', <DiscussionDetail id={id} />);
+  dialog.openModal(t('Discussion'), <DiscussionDetail id={id} />);
 
 function IndividualVotes({ id, poll }) {
   return (
@@ -30,6 +31,7 @@ function IndividualVotes({ id, poll }) {
 }
 
 function Poll({ id, discussion }) {
+  useLanguage();
   const dialog = useDialog();
   const { user, is } = useAuth();
   const poll = discussion.poll;
@@ -37,26 +39,25 @@ function Poll({ id, discussion }) {
 
   return (
     <Card title={poll.question}>
-      <p className="muted">{`${poll.is_closed ? 'Closed' : 'Closes'} · ${date(poll.closes_at)}`}</p>
+      <p className="muted">{`${poll.is_closed ? t('Closed') : t('Closes')} · ${date(poll.closes_at)}`}</p>
 
       {is('STUDENT') && (
         <p className="notice">
-          Your vote is visible to the requesting instructor and administrators. Only the original
-          feedback author’s identity is hidden from the instructor when identity sharing is disabled.
+          {t("Your vote is visible to the requesting instructor and administrators. Only the original feedback author’s identity is hidden from the instructor when identity sharing is disabled.")}
         </p>
       )}
 
       {poll.options.map(option => (
         <div className="row" key={option.index}>
-          <p>{option.label + (poll.my_option === option.index ? ' · Your vote' : '')}</p>
+          <p>{option.label + (poll.my_option === option.index ? t(' · Your vote') : '')}</p>
           {canVote && (
             <ActionButton onClick={() => dialog.confirmAction(
-              'Submit your vote?',
+              t('Submit your vote?'),
               option.label,
               () => request(`/api/feedback/discussions/${id}/vote/`, 'POST', { option: option.index }),
               () => openDiscussionDetail(dialog, id)
             )}>
-              {poll.my_option === option.index ? 'Selected' : 'Vote'}
+              {poll.my_option === option.index ? t('Selected') : t('Vote')}
             </ActionButton>
           )}
         </div>
@@ -74,11 +75,11 @@ function Poll({ id, discussion }) {
             ))}
           </>
         )
-        : <p className="muted">Poll results are not shared with you.</p>}
+        : <p className="muted">{t("Poll results are not shared with you.")}</p>}
 
       {(is('ADMIN') || (is('INSTRUCTOR', 'HEAD') && discussion.instructor.id === user.id)) && (
-        <ActionButton onClick={() => dialog.openModal('Individual votes', <IndividualVotes id={id} poll={poll} />)}>
-          View individual votes
+        <ActionButton onClick={() => dialog.openModal(t('Individual votes'), <IndividualVotes id={id} poll={poll} />)}>
+          {t("View individual votes")}
         </ActionButton>
       )}
     </Card>
@@ -86,6 +87,7 @@ function Poll({ id, discussion }) {
 }
 
 export default function DiscussionDetail({ id }) {
+  useLanguage();
   const dialog = useDialog();
   const { user, is } = useAuth();
   const state = useLoad(() => request(`/api/feedback/discussions/${id}/`), [id]);
@@ -94,17 +96,17 @@ export default function DiscussionDetail({ id }) {
     <Loading state={state}>
       {discussion => (
         <>
-          <p className="notice">{discussion.department_name || 'Awaiting department assignment'}</p>
+          <p className="notice">{discussion.department_name || t('Awaiting department assignment')}</p>
           <h3>{discussion.title}</h3>
           <p className="muted">{discussion.instructor.name}</p>
           <blockquote className="copy">{discussion.original_feedback}</blockquote>
           <p className="copy">{discussion.introduction}</p>
 
-          <Conditions data={discussion.conditions} title="Sharing permissions" />
+          <Conditions data={discussion.conditions} title={t("Sharing permissions")} />
 
           {discussion.poll && <Poll id={id} discussion={discussion} />}
 
-          <Card title="Comments">
+          <Card title={t("Comments")}>
             <Paged
               path={`/api/feedback/discussions/${id}/comments/`}
               render={comment => (
@@ -119,13 +121,13 @@ export default function DiscussionDetail({ id }) {
           {discussion.state === 'PUBLISHED' &&
             (is('STUDENT') || (is('INSTRUCTOR', 'HEAD') && discussion.instructor.id === user.id)) && (
             <ActionButton onClick={() => dialog.editor(
-              'New comment',
-              [F('body', 'Comment', 'textarea', { max: 3000 })],
+              t('New comment'),
+              [F('body', t('Comment'), 'textarea', { max: 3000 })],
               {},
               values => request(`/api/feedback/discussions/${id}/comments/`, 'POST', values),
-              { submit: 'Post comment', after: () => openDiscussionDetail(dialog, id) }
+              { submit: t('Post comment'), after: () => openDiscussionDetail(dialog, id) }
             )}>
-              Add comment
+              {t("Add comment")}
             </ActionButton>
           )}
         </>

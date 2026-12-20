@@ -1,4 +1,26 @@
 services:
+  redis:
+    image: redis:7.4-alpine
+
+  worker: &automation
+    build: .
+    command: celery -A automations.jobs:app worker -l INFO --concurrency=1
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      CELERY_BROKER_URL: redis://redis:6379/0
+    volumes:
+      - .:/app
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+
+  scheduler:
+    <<: *automation
+    command: celery -A automations.jobs:app beat -l INFO --schedule=/tmp/qualt-beat
+
   db:
     image: postgres:17
     container_name: obs-postgres
@@ -44,6 +66,7 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       FRONTEND_DIST: /frontend/dist
+      CELERY_BROKER_URL: redis://redis:6379/0
       OLLAMA_BASE_URL: http://ollama:11434
     ports:
       - "${WEB_PORT:-8000}:8000"

@@ -1,10 +1,11 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { Card, DataTable } from '../../components/ui/basic.jsx';
 import { check } from '../../components/forms/fields.js';
 
-export const AUDIT =
-  'Administrators can access feedback, identities, replies and sharing ' +
-  'history for audit purposes, including withdrawn records. ' +
-  'Anonymous feedback is not anonymous to administrators.';
+export const audit = () =>
+  t('Administrators can access feedback, identities, replies and sharing ') +
+  t('history for audit purposes, including withdrawn records. ') +
+  t('Anonymous feedback is not anonymous to administrators.');
 
 export const CONDITIONS = [
   ['visible_to_students', 'Visible to students in this department'],
@@ -22,11 +23,12 @@ export const conditionFields = () => CONDITIONS.map(([key, label]) => check(
 
 /** Yes/No table of sharing permissions. */
 export function Conditions({ data, title }) {
+  useLanguage();
   return (
     <Card title={title}>
       <DataTable
-        headers={['Permission', 'Setting']}
-        rows={CONDITIONS.map(([key, label]) => [label, data?.[key] ? 'Yes' : 'No'])}
+        headers={[t('Permission'), t('Setting')]}
+        rows={CONDITIONS.map(([key, label]) => [t(label), data?.[key] ? t('Yes') : t('No')])}
       />
     </Card>
   );

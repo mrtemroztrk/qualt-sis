@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Loading from '../../components/ui/Loading.jsx';
 import { Card, DataTable, PageHead } from '../../components/ui/basic.jsx';
@@ -9,6 +10,7 @@ import useLoad from '../../hooks/useLoad.js';
 import { human, person } from '../../utils/format.js';
 
 export default function Profile() {
+  useLanguage();
   const { updateUser, signOut } = useAuth();
   const { editor } = useDialog();
 
@@ -26,27 +28,27 @@ export default function Profile() {
 
         return (
           <>
-            <PageHead title="My account" subtitle="Your institutional account details." />
+            <PageHead title={t("My account")} subtitle={t("Your institutional account details.")} />
 
             <Card title={person(user)}>
               <DataTable
-                headers={['Detail', 'Value']}
+                headers={[t('Detail'), t('Value')]}
                 rows={[
-                  ['Email', user.email],
-                  ['Role', human(user.role)],
-                  ['Student number', user.student_no],
-                  ['Department', department ? department.name : 'Not assigned'],
-                  ['Class year', user.class_year],
-                  ['Advisor account', user.advisor]
+                  [t('Email'), user.email],
+                  [t('Role'), human(user.role)],
+                  [t('Student number'), user.student_no],
+                  [t('Department'), department ? department.name : t('Not assigned')],
+                  [t('Class year'), user.class_year],
+                  [t('Advisor account'), user.advisor]
                 ]}
               />
 
               <ActionButton onClick={() => editor(
-                'Change password',
+                t('Change password'),
                 [
-                  F('old_password', 'Current password', 'password'),
-                  F('new_password', 'New password', 'password'),
-                  F('confirmation', 'Confirm new password', 'password')
+                  F('old_password', t('Current password'), 'password'),
+                  F('new_password', t('New password'), 'password'),
+                  F('confirmation', t('Confirm new password'), 'password')
                 ],
                 {},
                 values => request('/api/auth/change-password/', 'POST', {
@@ -56,13 +58,13 @@ export default function Profile() {
                 {
                   validate: values => {
                     if (values.new_password !== values.confirmation) {
-                      throw new Error('The passwords do not match.');
+                      throw new Error(t('The passwords do not match.'));
                     }
                   },
-                  after: () => signOut('Your password was updated. Please sign in again.')
+                  after: () => signOut(t('Your password was updated. Please sign in again.'))
                 }
               )}>
-                Change password
+                {t("Change password")}
               </ActionButton>
             </Card>
           </>

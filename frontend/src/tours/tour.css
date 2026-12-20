@@ -1,0 +1,65 @@
+.tour-launch {
+  background: var(--soft);
+  font-weight: 600;
+}
+
+.tour-panel {
+  --accent: #11675f;
+  position: fixed;
+  z-index: 60;
+  width: min(370px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  bottom: 22px;
+  right: 22px;
+  padding: 14px 20px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 48px #102b4930, 0 2px 8px #102b4914;
+  outline: none;
+}
+
+.dark-mode .tour-panel { --accent: #80ded3 }
+.tour-bar, .tour-actions { display: flex; align-items: center; gap: 6px }
+.tour-bar select {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  border: 0;
+  background: var(--surface);
+  font-weight: 650;
+  color: var(--accent);
+  padding: 4px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tour-bar button {
+  border: none;
+  font-size: 22px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0;
+}
+.tour-bar button:hover, .tour-actions button:not(.primary):hover { background: var(--soft) }
+.tour-track { margin: 9px 0 16px; border-radius: 5px; background: var(--border); overflow: hidden }
+.tour-track span { display: block; height: 4px; background: var(--accent) }
+.tour-count { letter-spacing: 1.3px; color: var(--muted); font-size: 11px; font-weight: 700 }
+.tour-panel h2 { margin: 5px 0 7px; font-size: 20px; line-height: 1.22 }
+.tour-panel p { margin: 0 0 18px; font-size: 15px; line-height: 1.5 }
+.tour-actions { justify-content: space-between }
+.tour-actions button { min-width: 94px; font-weight: 600; border-radius: 9px }
+.tour-panel.compact { width: auto; padding: 5px 8px 5px 14px }
+.compact .tour-bar button:first-child { font-size: 14px; color: var(--accent); font-weight: 600 }
+#content .tour-focus { outline: 3px solid #249f94; outline-offset: 5px; border-radius: 6px }
+/* Late API responses must not push the highlighted control off the screen. */
+html:has(.tour-panel:not(.compact)) { overflow-anchor: none }
+body:has(.tour-panel:not(.compact)) #content { padding-bottom: max(380px, 55dvh) }
+
+@media (max-width: 800px) {
+  .tour-panel { right: 12px; bottom: 12px; width: calc(100vw - 24px); padding: 10px 16px 14px; max-height: 54dvh }
+  .tour-panel p { margin-bottom: 12px; font-size: 14px }
+  .tour-track { margin: 5px 0 10px }
+  .tour-panel h2 { font-size: 18px }
+}

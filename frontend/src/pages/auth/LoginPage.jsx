@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { request } from '../../api/client.js';
@@ -5,6 +6,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { storage } from '../../utils/storage.js';
 
 function LoginForm({ onForgot }) {
+  useLanguage();
   const { login, setMessage } = useAuth();
   const [email, setEmail] = useState(() => storage('qualt-email') || '');
   const [remember, setRemember] = useState(() => !!storage('qualt-email'));
@@ -28,7 +30,7 @@ function LoginForm({ onForgot }) {
   return (
     <form onSubmit={submit}>
       <label className="field">
-        <span>Email address</span>
+        <span>{t("Email address")}</span>
         <input
           type="email"
           autoComplete="username"
@@ -41,7 +43,7 @@ function LoginForm({ onForgot }) {
       </label>
 
       <label className="field">
-        <span>Password</span>
+        <span>{t("Password")}</span>
         <div className="password">
           <input
             type={show ? 'text' : 'password'}
@@ -52,11 +54,11 @@ function LoginForm({ onForgot }) {
           />
           <button
             type="button"
-            aria-label={show ? 'Hide password' : 'Show password'}
+            aria-label={show ? t('Hide password') : t('Show password')}
             aria-pressed={String(show)}
             onClick={() => setShow(!show)}
           >
-            {show ? 'Hide' : 'Show'}
+            {show ? t('Hide') : t('Show')}
           </button>
         </div>
       </label>
@@ -71,14 +73,14 @@ function LoginForm({ onForgot }) {
               if (!event.target.checked) storage('qualt-email', null);
             }}
           />
-          Remember my email
+          {t("Remember my email")}
         </label>
         <button className="auth-link" type="button" onClick={onForgot}>
-          Forgot password?
+          {t('Forgot password?')}
         </button>
       </div>
 
-      <button className="primary" type="submit" disabled={busy}>Sign in</button>
+      <button className="primary" type="submit" disabled={busy}>{t("Sign in")}</button>
     </form>
   );
 }
@@ -107,10 +109,12 @@ function ForgotPasswordForm({ onBack }) {
 
   return (
     <>
-      <p className="muted">Enter your account email and we’ll send a password reset link if it exists.</p>
+      <p className="muted">
+        {t('Enter your account email and we’ll send a password reset link if it exists.')}
+      </p>
       <form onSubmit={submit}>
         <label className="field">
-          <span>Email address</span>
+          <span>{t('Email address')}</span>
           <input
             type="email"
             autoComplete="email"
@@ -123,11 +127,11 @@ function ForgotPasswordForm({ onBack }) {
           />
         </label>
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? 'Sending…' : 'Send reset link'}
+          {busy ? t('Sending…') : t('Send reset link')}
         </button>
       </form>
-      {notice && <p className="notice" role="status">{notice}</p>}
-      <button className="auth-link" type="button" onClick={onBack}>Back to sign in</button>
+      {notice && <p className="notice" role="status">{t(notice)}</p>}
+      <button className="auth-link" type="button" onClick={onBack}>{t('Back to sign in')}</button>
     </>
   );
 }
@@ -143,7 +147,7 @@ function ResetPasswordForm({ uid, token, onBack }) {
     event.preventDefault();
     if (busy) return;
     if (newPassword !== confirmation) {
-      setMessage('The passwords do not match.');
+      setMessage(t('The passwords do not match.'));
       return;
     }
 
@@ -168,10 +172,10 @@ function ResetPasswordForm({ uid, token, onBack }) {
 
   return (
     <>
-      <p className="muted">Choose a new password for your QUALT account.</p>
+      <p className="muted">{t('Choose a new password for your QUALT account.')}</p>
       <form onSubmit={submit}>
         <label className="field">
-          <span>New password</span>
+          <span>{t('New password')}</span>
           <input
             type="password"
             autoComplete="new-password"
@@ -183,7 +187,7 @@ function ResetPasswordForm({ uid, token, onBack }) {
           />
         </label>
         <label className="field">
-          <span>Confirm new password</span>
+          <span>{t('Confirm new password')}</span>
           <input
             type="password"
             autoComplete="new-password"
@@ -193,20 +197,23 @@ function ResetPasswordForm({ uid, token, onBack }) {
           />
         </label>
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? 'Updating…' : 'Reset password'}
+          {busy ? t('Updating…') : t('Reset password')}
         </button>
       </form>
       {notice && (
         <p className="notice" role="status">
-          {notice} <button className="auth-link" type="button" onClick={onBack}>Sign in</button>
+          {t(notice)} <button className="auth-link" type="button" onClick={onBack}>{t('Sign in')}</button>
         </p>
       )}
-      {!notice && <button className="auth-link" type="button" onClick={onBack}>Back to sign in</button>}
+      {!notice && (
+        <button className="auth-link" type="button" onClick={onBack}>{t('Back to sign in')}</button>
+      )}
     </>
   );
 }
 
 function ChangePasswordForm() {
+  useLanguage();
   const { changePassword } = useAuth();
   const [newPassword, setNewPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -226,7 +233,7 @@ function ChangePasswordForm() {
   return (
     <form onSubmit={submit}>
       <label className="field">
-        <span>New password</span>
+        <span>{t("New password")}</span>
         <input
           type="password"
           autoComplete="new-password"
@@ -238,7 +245,7 @@ function ChangePasswordForm() {
       </label>
 
       <label className="field">
-        <span>Confirm new password</span>
+        <span>{t("Confirm new password")}</span>
         <input
           type="password"
           autoComplete="new-password"
@@ -248,13 +255,14 @@ function ChangePasswordForm() {
         />
       </label>
 
-      <button className="primary" type="submit" disabled={busy}>Update password</button>
+      <button className="primary" type="submit" disabled={busy}>{t("Update password")}</button>
     </form>
   );
 }
 
 /** Sign-in card, including the forced first-login password change. */
 export default function LoginPage() {
+  useLanguage();
   const { phase, message, setMessage, loginText } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const uid = searchParams.get('uid');
@@ -269,9 +277,11 @@ export default function LoginPage() {
   return (
     <>
       <main className="card auth">
-        <p className="eyebrow">Your campus, connected</p>
-        <h1>{view === 'forgot' ? 'Forgot password?' : view === 'reset' ? 'Reset your password' : loginText.title}</h1>
-        {phase === 'change' && <p className="muted">{loginText.subtitle}</p>}
+        <p className="eyebrow">{t('Your campus, connected')}</p>
+        <h1>
+          {t(view === 'forgot' ? 'Forgot password?' : view === 'reset' ? 'Reset your password' : loginText.title)}
+        </h1>
+        {phase === 'change' && <p className="muted">{t(loginText.subtitle)}</p>}
 
         {phase === 'change'
           ? <ChangePasswordForm />
@@ -281,7 +291,7 @@ export default function LoginPage() {
               ? <ResetPasswordForm uid={uid} token={token} onBack={backToLogin} />
               : (
                 <>
-                  <p className="muted">{loginText.subtitle}</p>
+                  <p className="muted">{t(loginText.subtitle)}</p>
                   <LoginForm onForgot={() => {
                     setMessage('');
                     setSearchParams({ view: 'forgot' });
@@ -289,10 +299,10 @@ export default function LoginPage() {
                 </>
               )}
 
-        <p className="message" role="alert">{message}</p>
+        <p className="message" role="alert">{t(message)}</p>
       </main>
 
-      <p className="auth-footer">QUALT · Student Information System</p>
+      <p className="auth-footer">{t("QUALT · Student Information System")}</p>
     </>
   );
 }

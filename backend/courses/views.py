@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.db.models import Count, Prefetch, ProtectedError, Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
@@ -23,7 +24,9 @@ def sections_with_details():
         Section.objects
         .select_related("course__department", "instructor", "term")
         .prefetch_related(Prefetch("meeting_times", queryset=MeetingTime.objects.all()))
-        .annotate(seats_taken=Count("registration_items", distinct=True))
+        .annotate(seats_taken=Count("registration_items", distinct=True) + Count(
+            "waitentry", filter=Q(waitentry__expires_at__gt=timezone.now()), distinct=True,
+        ))
         # Meta.ordering is not applied to aggregated querysets, so repeat it here.
         .order_by("course__code", "number", "id")
     )

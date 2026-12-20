@@ -1,0 +1,9 @@
+.matrix-table { max-height: 52vh; }
+.matrix-table th { position: sticky; left: 0; background: var(--bg); z-index: 1; }
+.matrix-table thead th { top: 0; left: auto; z-index: 2; text-align: center; }
+.matrix-table thead th:first-child { left: 0; z-index: 3; }
+.matrix-table td { padding: 4px; }
+.matrix-table button { width: 100%; min-width: 48px; color: var(--muted); border-color: transparent; }
+.matrix-table button.mapped { background: #d8eee6; color: #195b47; font-weight: 600; }
+.matrix-table button[aria-pressed=true] { background: var(--primary); color: white; }
+.matrix-table button:hover { border-color: var(--muted); }

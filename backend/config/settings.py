@@ -35,6 +35,7 @@ SECRET_KEY = 'django-insecure-$^s+4kxi%mgmp@_%p$em-pp82y&zkg%zpvj^8tmghl4*zhga2x
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
+TOUR_DEMO = os.getenv("TOUR_DEMO") == "1"
 
 ALLOWED_HOSTS = []
 
@@ -62,6 +63,7 @@ INSTALLED_APPS = [
     'grades',
     'learning_outcomes',
     'assistant',
+    'automations',
 ]
 
 MIDDLEWARE = [

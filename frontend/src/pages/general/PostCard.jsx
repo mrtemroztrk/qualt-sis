@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import { Badge, Card } from '../../components/ui/basic.jsx';
 import { F, choice } from '../../components/forms/fields.js';
@@ -6,13 +7,14 @@ import { useDialog } from '../../context/DialogContext.jsx';
 import { date } from '../../utils/format.js';
 
 export const postFields = () => [
-  F('title', 'Title', 'text', { max: 200 }),
-  F('body', 'Message', 'textarea', { max: 10000 }),
-  choice('status', 'Publication status', ['DRAFT', 'PUBLISHED', 'ARCHIVED'], { value: 'DRAFT' })
+  F('title', t('Title'), 'text', { max: 200 }),
+  F('body', t('Message'), 'textarea', { max: 10000 }),
+  choice('status', t('Publication status'), ['DRAFT', 'PUBLISHED', 'ARCHIVED'], { value: 'DRAFT' })
 ];
 
 /** One announcement, with "Edit post" when the user may edit it. */
 export default function PostCard({ announcement, channel, manage = true }) {
+  useLanguage();
   const { editor } = useDialog();
 
   return (
@@ -25,12 +27,12 @@ export default function PostCard({ announcement, channel, manage = true }) {
 
       {manage && announcement.can_edit && (
         <ActionButton onClick={() => editor(
-          'Edit announcement',
+          t('Edit announcement'),
           postFields(),
           announcement,
           values => request(`/api/announcements/${channel}/${announcement.id}/`, 'PATCH', values)
         )}>
-          Edit post
+          {t("Edit post")}
         </ActionButton>
       )}
     </Card>

@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { useState } from 'react';
 import Field from './Field.jsx';
 import MeetingsField from './MeetingsField.jsx';
@@ -18,6 +19,7 @@ import { current, getEpoch } from '../../api/session.js';
  *  - transform:  (raw) => raw, runs on every change
  */
 export default function FormEditor({ fields, initial, save, options, onDone, onCancel }) {
+  useLanguage();
   const [raw, setRaw] = useState(() =>
     Object.fromEntries(fields.map(field => [field.name, toRaw(field, initial?.[field.name])]))
   );
@@ -108,12 +110,12 @@ export default function FormEditor({ fields, initial, save, options, onDone, onC
 
       <div className="row">
         <button className="primary" type="submit" disabled={busy}>
-          {options.submit || 'Save'}
+          {options.submit || t('Save')}
         </button>
-        <button type="button" onClick={onCancel}>Cancel</button>
+        <button type="button" onClick={onCancel}>{t("Cancel")}</button>
       </div>
 
-      <p className="message" role="alert">{message}</p>
+      <p className="message" role="alert">{t(message)}</p>
     </form>
   );
 }

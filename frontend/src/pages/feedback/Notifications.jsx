@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../i18n/language.js';
 import { useEffect, useState } from 'react';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
@@ -12,6 +13,7 @@ import { openSharingDetail } from './SharingDetail.jsx';
 
 /** "N unread notification(s)." refreshed every 30 seconds. */
 function UnreadCount() {
+  const language = useLanguage();
   const [text, setText] = useState('');
 
   useEffect(() => {
@@ -20,9 +22,9 @@ function UnreadCount() {
     const update = async () => {
       try {
         const data = await request('/api/feedback/notifications/?unread=true&page_size=1');
-        if (alive) setText(`${data.count} unread notification(s).`);
+        if (alive) setText(`${data.count}${t(" unread notification(s).")}`);
       } catch {
-        if (alive) setText('Notifications could not be refreshed.');
+        if (alive) setText(t('Notifications could not be refreshed.'));
       }
     };
 
@@ -32,22 +34,23 @@ function UnreadCount() {
       alive = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [language]);
 
   return <p className="muted">{text}</p>;
 }
 
 export default function Notifications() {
+  useLanguage();
   const dialog = useDialog();
   const { reload } = usePage();
   const [unread, setUnread] = useRemembered('notificationsUnread', false);
 
   return (
     <>
-      <PageHead title="Notifications" subtitle="Updates to your feedback and sharing requests." />
+      <PageHead title={t("Notifications")} subtitle={t("Updates to your feedback and sharing requests.")} />
 
       <Tabs
-        items={[['all', 'All'], ['unread', 'Unread']]}
+        items={[['all', t('All')], ['unread', t('Unread')]]}
         selected={unread ? 'unread' : 'all'}
         onChange={value => setUnread(value === 'unread')}
       />
@@ -59,16 +62,16 @@ export default function Notifications() {
         render={notification => (
           <Card title={human(notification.event)}>
             <p className="muted">{date(notification.created_at)}</p>
-            <Badge value={notification.is_read ? 'Read' : 'Unread'} />
+            <Badge value={notification.is_read ? 'READ' : 'UNREAD'} />
             <div className="row">
               {notification.sharing_request && (
                 <ActionButton onClick={() => openSharingDetail(dialog, notification.sharing_request)}>
-                  Open sharing request
+                  {t("Open sharing request")}
                 </ActionButton>
               )}
               {notification.feedback && (
                 <ActionButton onClick={() => openFeedbackDetail(dialog, notification.feedback)}>
-                  Open conversation
+                  {t("Open conversation")}
                 </ActionButton>
               )}
               {!notification.is_read && (
@@ -77,7 +80,7 @@ export default function Notifications() {
                   'POST',
                   {}
                 ).then(reload)}>
-                  Mark as read
+                  {t("Mark as read")}
                 </ActionButton>
               )}
             </div>
