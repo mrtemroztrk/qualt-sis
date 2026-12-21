@@ -1,5 +1,9 @@
 # qualt-sis
 
+[![CI](https://github.com/mrtemroztrk/qualt-sis/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/mrtemroztrk/qualt-sis/actions/workflows/ci.yml)
+[![CD](https://github.com/mrtemroztrk/qualt-sis/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/mrtemroztrk/qualt-sis/actions/workflows/cd.yml)
+
+- [Pull request checks and Docker delivery](docs/CI_CD.md)
 - [Local startup, demo accounts and rehearsal checklist](docs/DEMO.md)
 
 Backend module guides:
