@@ -1,6 +1,7 @@
 # qualt-sis
 
 - [Local startup, demo accounts and rehearsal checklist](docs/DEMO.md)
+- [Cache sistemi: kapsam, süreler ve testler (Türkçe)](docs/CACHE_TR.md)
 
 Backend module guides:
 
