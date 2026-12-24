@@ -4,7 +4,8 @@ import ActionButton from '../../components/ui/ActionButton.jsx';
 import Field from '../../components/forms/Field.jsx';
 import Loading from '../../components/ui/Loading.jsx';
 import Paged from '../../components/ui/Paged.jsx';
-import { Badge, Card, Empty, ErrorBox, PageHead, Tabs } from '../../components/ui/basic.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { Badge, Card, Empty, ErrorBox, ListRow, PageHead, Tabs } from '../../components/ui/basic.jsx';
 import { F, choice, opt } from '../../components/forms/fields.js';
 import { all, request } from '../../api/client.js';
 import { useRemembered } from '../../context/AppStateContext.jsx';
@@ -58,7 +59,7 @@ function Availability({ summary, rooms }) {
           onChange={setRoom}
         />
         <Field field={dateField} value={day} onChange={setDay} />
-        <button className="primary" type="submit" disabled={busy}>{t("Check availability")}</button>
+        <button className="primary" type="submit" data-tour="check-availability" disabled={busy}>{t("Check availability")}</button>
       </form>
 
       <div>
@@ -98,20 +99,22 @@ function MyReservations() {
   const [period, setPeriod] = useRemembered('libraryPeriod', 'upcoming');
 
   return (
-    <Card title={t("My reservations")}>
+    <Card title={t("My reservations")} tour="my-reservations">
       <Tabs items={[['upcoming', t('Upcoming')], ['history', t('History')]]} selected={period} onChange={setPeriod} />
       <Paged
         path={'/api/library/reservations/mine/?period=' + period}
+        itemsClassName="list"
         render={reservation => (
-          <Card title={reservation.room_name}>
-            <p>
-              {`${istanbulDate(reservation.starts_at)} · ` +
-                `${istanbulTime(reservation.starts_at)}–${istanbulTime(reservation.ends_at)}${t(" (Istanbul time)")}`}
-            </p>
-            <Badge value={reservation.status} />
-            {reservation.cancellation_reason && <p className="muted">{reservation.cancellation_reason}</p>}
+          <ListRow
+            icon={<Icon name="library" size={17} />}
+            title={reservation.room_name}
+            badges={<Badge value={reservation.status} />}
+            meta={`${istanbulDate(reservation.starts_at)} · ` +
+              `${istanbulTime(reservation.starts_at)}–${istanbulTime(reservation.ends_at)}${t(" (Istanbul time)")}` +
+              (reservation.cancellation_reason ? ' · ' + reservation.cancellation_reason : '')}
+          >
             {reservation.can_cancel && (
-              <ActionButton onClick={() => editor(
+              <ActionButton className="danger" onClick={() => editor(
                 t('Cancel reservation'),
                 [opt('reason', t('Reason'), 'textarea', { max: 500 })],
                 {},
@@ -121,7 +124,7 @@ function MyReservations() {
                 {t("Cancel reservation")}
               </ActionButton>
             )}
-          </Card>
+          </ListRow>
         )}
       />
     </Card>
@@ -141,19 +144,27 @@ export default function Library() {
       <Loading state={state}>
         {([summary, rooms]) => (
           <>
-            <Card title={t("Your booking allowance")}>
-              <p>
-                {`${summary.weekly_remaining} / ${summary.weekly_limit}${t(" hours remaining this week · ")}` +
-                  `${t("Daily limit: ")}${summary.daily_limit} ${text("hours", "saat")}`}
-              </p>
+            <Card tour="library-allowance">
+              <div className="panel-head">
+                <div>
+                  <h2>{t("Your booking allowance")}</h2>
+                  <p className="muted">{`${t("Daily limit: ")}${summary.daily_limit} ${text("hours", "saat")}`}</p>
+                </div>
+                <div className="stat">
+                  <small>{t("hours remaining this week")}</small>
+                  <strong>{`${summary.weekly_remaining} / ${summary.weekly_limit}`}</strong>
+                </div>
+              </div>
               {summary.is_banned && (
                 <p className="message">{t('Reservations are restricted: ') + summary.ban_reason}</p>
               )}
             </Card>
 
-            {rooms.length
-              ? <Availability summary={summary} rooms={rooms} />
-              : <Empty>{t("No study rooms are currently available.")}</Empty>}
+            <Card title={t("Check availability")}>
+              {rooms.length
+                ? <Availability summary={summary} rooms={rooms} />
+                : <Empty>{t("No study rooms are currently available.")}</Empty>}
+            </Card>
 
             <MyReservations />
           </>

@@ -1,6 +1,7 @@
 import { t, useLanguage } from '../../i18n/language.js';
-import ActionButton from '../../components/ui/ActionButton.jsx';
-import { Badge, Card } from '../../components/ui/basic.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { Badge, ListRow } from '../../components/ui/basic.jsx';
 import { F, choice } from '../../components/forms/fields.js';
 import { request } from '../../api/client.js';
 import { useDialog } from '../../context/DialogContext.jsx';
@@ -18,23 +19,22 @@ export default function PostCard({ announcement, channel, manage = true }) {
   const { editor } = useDialog();
 
   return (
-    <Card title={announcement.title}>
-      <Badge value={announcement.status} />
-      <p className="muted">
-        {`${announcement.author_name} · ${date(announcement.published_at || announcement.created_at)}`}
-      </p>
-      <p className="copy">{announcement.body}</p>
-
+    <ListRow
+      className="post-row"
+      icon={<Icon name="announcements" size={17} />}
+      title={announcement.title}
+      badges={announcement.status !== 'PUBLISHED' && <Badge value={announcement.status} />}
+      meta={`${announcement.author_name} · ${date(announcement.published_at || announcement.created_at)}`}
+      extra={<p className="list-extra copy">{announcement.body}</p>}
+    >
       {manage && announcement.can_edit && (
-        <ActionButton onClick={() => editor(
+        <IconButton icon="edit" label={t("Edit post")} onClick={() => editor(
           t('Edit announcement'),
           postFields(),
           announcement,
           values => request(`/api/announcements/${channel}/${announcement.id}/`, 'PATCH', values)
-        )}>
-          {t("Edit post")}
-        </ActionButton>
+        )} />
       )}
-    </Card>
+    </ListRow>
   );
 }

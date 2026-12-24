@@ -4,7 +4,9 @@ import ActionButton from '../../components/ui/ActionButton.jsx';
 import Field from '../../components/forms/Field.jsx';
 import Loading from '../../components/ui/Loading.jsx';
 import Paged from '../../components/ui/Paged.jsx';
-import { Badge, Card, DataTable, Empty } from '../../components/ui/basic.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { Card, DataTable, Empty, ListRow } from '../../components/ui/basic.jsx';
 import { F, check, choice, num } from '../../components/forms/fields.js';
 import { all, request } from '../../api/client.js';
 import { useRemembered } from '../../context/AppStateContext.jsx';
@@ -63,39 +65,56 @@ function CourseOutcomes({ course, courseId, refresh, version }) {
   return (
     <Loading state={state} retry={refresh}>
       {outcomes => (
-        <Card title={t("Learning outcomes")}>
-          <ActionButton
-            className="primary"
-            onClick={() => editor(
-              t('New learning outcome'),
-              learningOutcomeFields(),
-              {},
-              values => request(`/api/learning-outcomes/manage/courses/${courseId}/`, 'POST', values),
-              { after: refresh }
-            )}
-          >
-            {t("Add learning outcome")}
-          </ActionButton>
-
-          {outcomes.map(outcome => (
-            <Card key={outcome.id} title={`${outcome.code} - ${outcome.title}`}>
-              <p className="copy">{outcome.description}</p>
-              {!outcome.is_active && <Badge value="Inactive" />}
-              <ActionButton onClick={() => editor(
-                t('Edit learning outcome'),
+        <section className="card plain">
+          <div className="panel-head">
+            <div>
+              <h2>{t("Learning outcomes")}</h2>
+              <p className="muted">
+                {`${course.code} · ${course.name} · ` + (course.kind === 'ELECTIVE'
+                  ? t('Elective · may link to any department\'s program outcomes')
+                  : `${t("Mandatory · ")}${course.department_name || t('No department')}`)}
+              </p>
+            </div>
+            <ActionButton
+              className="primary"
+              tour="add-outcome"
+              onClick={() => editor(
+                t('New learning outcome'),
                 learningOutcomeFields(),
-                outcome,
-                values => request(`/api/learning-outcomes/manage/${outcome.id}/`, 'PATCH', values),
+                {},
+                values => request(`/api/learning-outcomes/manage/courses/${courseId}/`, 'POST', values),
                 { after: refresh }
-              )}>
-                {t("Edit")}
-              </ActionButton>
-              <ActionButton onClick={() => editProgramLinks(editor, outcome, course)}>
-                {t("Program outcome links")}
-              </ActionButton>
-            </Card>
-          ))}
-        </Card>
+              )}
+            >
+              <span className="btn-icon"><Icon name="plus" size={16} />{t("Add learning outcome")}</span>
+            </ActionButton>
+          </div>
+
+          {outcomes.length ? (
+            <div className="list">
+              {outcomes.map(outcome => (
+                <ListRow
+                  key={outcome.id}
+                  className={outcome.is_active ? '' : 'is-inactive'}
+                  icon={<span className="code-chip">{outcome.code}</span>}
+                  title={outcome.title}
+                  badges={!outcome.is_active && <span className="badge danger">{t('Inactive')}</span>}
+                  meta={outcome.description}
+                >
+                  <IconButton icon="link" tour="program-links" label={t("Program outcome links")}
+                    onClick={() => editProgramLinks(editor, outcome, course)} />
+                  <IconButton icon="edit" label={t("Edit learning outcome")} onClick={() => editor(
+                    t('Edit learning outcome'),
+                    learningOutcomeFields(),
+                    outcome,
+                    values => request(`/api/learning-outcomes/manage/${outcome.id}/`, 'PATCH', values),
+                    { after: refresh }
+                  )} />
+                </ListRow>
+              ))}
+            </div>
+          ) : <Empty>{t('No learning outcomes yet.')}</Empty>}
+        </section>
       )}
     </Loading>
   );
@@ -114,14 +133,15 @@ const KIND_FILTERS = [['ALL', 'All courses'], ['MANDATORY', 'Mandatory'], ['ELEC
 const courseLabel = course =>
   `${course.code} - ${course.name}` + (course.is_active ? '' : ' (inactive)');
 
-/** ADMIN only: narrow courses (or their sections) by type and department. */
-export function CourseFilters({ kind, setKind, department, setDepartment }) {
+/** ADMIN only: narrow courses (or their sections) by type and department.
+ *  With `bare`, only the two fields are returned so they can join another row. */
+export function CourseFilters({ kind, setKind, department, setDepartment, bare = false }) {
   useLanguage();
   const state = useLoad(() => all('/api/departments/'), []);
   const departments = state.data || [];
 
-  return (
-    <div className="toolbar">
+  const fields = (
+    <>
       <Field
         field={choice('kind', t('Course type'), KIND_FILTERS, { required: false })}
         value={kind}
@@ -139,8 +159,10 @@ export function CourseFilters({ kind, setKind, department, setDepartment }) {
         onChange={value => setDepartment(value === 'ALL' ? '' : value)}
         disabled={kind === 'ELECTIVE'}
       />
-    </div>
+    </>
   );
+
+  return bare ? fields : <div className="toolbar">{fields}</div>;
 }
 
 /** HEAD/ADMIN: pick a course and manage its learning outcomes. */
@@ -162,56 +184,47 @@ export function CourseManager() {
     [query, version]
   );
 
+  const courses = state.data || [];
+  // Keep the chosen course while it is in the list, else open the first one.
+  const course = courses.find(row => String(row.id) === String(courseId)) || courses[0];
+
   return (
     <>
-      <h2>{t("Course learning outcomes")}</h2>
-      {isAdmin && (
-        <CourseFilters
-          kind={kind}
-          department={department}
-          setKind={value => { setChoiceValue(null); setKind(value); }}
-          setDepartment={value => { setChoiceValue(null); setDepartment(value); }}
-        />
-      )}
-      <Loading state={state} retry={refresh}>
-        {courses => {
-          if (!courses.length) {
-            return <Empty>{isAdmin ? t('No courses match these filters.') : t('No manageable courses are available.')}</Empty>;
-          }
-
-          // Keep the chosen course while it is in the list, else open the first one.
-          const course = courses.find(row => String(row.id) === String(courseId)) || courses[0];
-
-          return (
-            <>
-              <form
-                className="toolbar"
-                onSubmit={event => {
-                  event.preventDefault();
-                  setCourseId(choiceValue ?? String(course.id));
-                  setChoiceValue(null);
-                  refresh();
-                }}
-              >
-                <Field
-                  field={choice('course', t('Course'), courses.map(row => [row.id, courseLabel(row)]))}
-                  value={choiceValue ?? String(course.id)}
-                  onChange={setChoiceValue}
-                />
-                <button className="primary" type="submit">{t("Open course")}</button>
-              </form>
-              <p className="muted">
-                {course.kind === 'ELECTIVE'
-                  ? t('Elective · may link to any department\'s program outcomes')
-                  : `${t("Mandatory · ")}${course.department_name || t('No department')}`}
-              </p>
-
-              <div>
-                <CourseOutcomes course={course} courseId={course.id} refresh={refresh} version={version} />
-              </div>
-            </>
-          );
+      <form
+        className="toolbar"
+        onSubmit={event => {
+          event.preventDefault();
+          if (!course) return;
+          setCourseId(choiceValue ?? String(course.id));
+          setChoiceValue(null);
+          refresh();
         }}
+      >
+        {isAdmin && (
+          <CourseFilters
+            bare
+            kind={kind}
+            department={department}
+            setKind={value => { setChoiceValue(null); setKind(value); }}
+            setDepartment={value => { setChoiceValue(null); setDepartment(value); }}
+          />
+        )}
+        {course && (
+          <>
+            <Field
+              field={choice('course', t('Course'), courses.map(row => [row.id, courseLabel(row)]))}
+              value={choiceValue ?? String(course.id)}
+              onChange={setChoiceValue}
+            />
+            <button className="primary" type="submit" data-tour="open-course">{t("Open course")}</button>
+          </>
+        )}
+      </form>
+
+      <Loading state={state} retry={refresh}>
+        {() => course
+          ? <CourseOutcomes course={course} courseId={course.id} refresh={refresh} version={version} />
+          : <Empty>{isAdmin ? t('No courses match these filters.') : t('No manageable courses are available.')}</Empty>}
       </Loading>
     </>
   );
@@ -235,15 +248,33 @@ export function SectionMatrix({ sectionId, managed = false, onBack }) {
     <Loading state={state}>
       {({ matrix, scores }) => (
         <>
-          <Card title={`${matrix.section.course_code} - ${matrix.section.course_name}`}>
-            <p>{`${t("Section ")}${matrix.section.number}`}</p>
-            <button type="button" onClick={onBack}>{t("Back to sections")}</button>
-          </Card>
+          <section className="card plain">
+            <div className="panel-head">
+              <div className="row">
+                <button type="button" className="icon-btn" onClick={onBack}
+                  title={t("Back to sections")} aria-label={t("Back to sections")}>
+                  <Icon name="back" size={18} />
+                </button>
+                <div>
+                  <h2>{`${matrix.section.course_code} · ${matrix.section.course_name}`}</h2>
+                  <p className="muted">{`${t("Section ")}${matrix.section.number}`}</p>
+                </div>
+              </div>
+            </div>
+          </section>
 
+          <div className="list">
           {matrix.components.map(component => (
-            <Card key={component.id} title={component.name}>
-              <p className="muted">{`${human(component.kind)} - ${component.weight}%`}</p>
-              <ActionButton onClick={() => editor(
+            <ListRow
+              key={component.id}
+              icon={<span className="code-chip">{`${Number(component.weight)}%`}</span>}
+              title={component.name}
+              meta={`${human(component.kind)} · ` + (matrix.learning_outcomes
+                .filter(outcome => component.links[String(outcome.id)] != null)
+                .map(outcome => `${outcome.code} ${component.links[String(outcome.id)]}`)
+                .join(', ') || t('No outcome links yet'))}
+            >
+              <IconButton icon="link" tour="component-links" label={t("Edit component links")} onClick={() => editor(
                 t('Learning outcome links - ') + component.name,
                 matrix.learning_outcomes.map(outcome => num(
                   'lo_' + outcome.id,
@@ -260,11 +291,10 @@ export function SectionMatrix({ sectionId, managed = false, onBack }) {
                     .filter(link => link.weight != null && link.weight !== '')
                 }),
                 { notice: t('Relative weights describe how much this component measures each outcome.') }
-              )}>
-                {t("Edit component links")}
-              </ActionButton>
-            </Card>
+              )} />
+            </ListRow>
           ))}
+          </div>
 
           {scores && (
             <Card title={t("Learning outcome scores")}>
@@ -322,11 +352,15 @@ export function StudentProfiles() {
     <Card title={t("Student program profiles")}>
       <Paged
         path="/api/learning-outcomes/students/"
+        itemsClassName="list"
         render={student => (
-          <Card title={gradeStudentName(student)}>
-            <p className="muted">{`${student.email} - ${student.department_name || t('No department')}`}</p>
+          <ListRow
+            icon={<Icon name="profile" size={17} />}
+            title={gradeStudentName(student)}
+            meta={`${student.email} · ${student.department_name || t('No department')}`}
+          >
             <ActionButton onClick={() => open(student.id)}>{t("Open profile")}</ActionButton>
-          </Card>
+          </ListRow>
         )}
       />
     </Card>

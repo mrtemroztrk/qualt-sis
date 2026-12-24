@@ -1,0 +1,545 @@
+/* Minimal theme: one accent colour, flat surfaces, one-line lists.
+   Loaded after app.css and campus.css, so it wins over them. */
+
+:root {
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --input: #ffffff;
+  --primary: #2f5fd0;
+  --primary-text: #ffffff;
+  --soft: #eef2fb;
+  --hover: #f3f4f6;
+  --teal: #2f5fd0;
+  --success: #15803d;
+  --success-bg: #ecfdf3;
+  --error: #b42318;
+  --error-bg: #fef3f2;
+  --radius: 10px;
+}
+
+body.dark-mode {
+  --bg: #0d1015;
+  --surface: #14181f;
+  --text: #e7eaf0;
+  --muted: #8d96a6;
+  --border: #252b35;
+  --input: #10141a;
+  --primary: #5b8cff;
+  --primary-text: #0b1020;
+  --soft: #1b2331;
+  --hover: #1a1f28;
+  --teal: #7aa2ff;
+  --success: #6ee7a0;
+  --success-bg: #14251c;
+  --error: #ffb4ab;
+  --error-bg: #2a1716;
+}
+
+body { background: var(--bg); color: var(--text); font-size: 14px }
+
+/* ---------- Header and sidebar: same layout, new colours ---------- */
+#app aside, .campus-header { background: var(--surface) }
+.campus-header { border-bottom: 1px solid var(--border) }
+.user-menu summary { background: var(--primary); color: var(--primary-text) }
+#app .nav-group-items button[aria-current=page] {
+  background: var(--soft);
+  box-shadow: inset 3px 0 var(--primary);
+}
+#app :where(button:not(.primary,.tool-open,.tool-star,.assistant-toggle,.assistant-close)):hover { background: var(--hover) }
+
+/* ---------- Typography ---------- */
+#app .content > div { max-width: 1180px }
+#app h1 { font-size: 26px; font-weight: 650; letter-spacing: -.5px; margin: 0 }
+#app h2 { font-size: 16px; font-weight: 600; letter-spacing: -.2px }
+#app .page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+#app .page-head .muted { margin: 4px 0 0; font-size: 14px }
+
+/* ---------- Buttons ---------- */
+#app button {
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 550;
+  font-size: 14px;
+}
+#app button.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+#app button.primary:hover { filter: brightness(1.08); background: var(--primary) }
+#app button.danger { color: var(--error) }
+#app button:focus-visible,
+#app input:focus-visible,
+#app select:focus-visible,
+#app textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px }
+
+#app button.icon-btn {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+#app button.icon-btn:hover { color: var(--text); background: var(--hover) }
+#app button.icon-btn.danger:hover { color: var(--error) }
+
+#app .btn-icon { display: inline-flex; align-items: center; gap: 7px }
+
+/* ---------- Inputs ---------- */
+#app input:not([type=checkbox]),
+#app select,
+#app textarea {
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input);
+  color: var(--text);
+  font-size: 14px;
+}
+#app .field > span { font-size: 12.5px; font-weight: 550; color: var(--muted); margin-bottom: 5px }
+
+/* Filters / search: one row, labels above */
+#app .toolbar { gap: 10px; margin: 0 0 16px; align-items: end }
+#app .toolbar .field { min-width: 170px }
+#app .search-field { position: relative; flex: 1; min-width: 220px }
+#app .search-field svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted) }
+#app .search-field input { padding-left: 36px }
+
+/* ---------- Tabs: plain text with an underline ---------- */
+#app .tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  margin: 0 0 18px;
+  flex-wrap: wrap;
+}
+#app .tabs { gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap }
+#app .tabs-bar .tabs { margin: 0; border-bottom: 0 }
+#app .tabs-action { padding: 6px 0 }
+#app .tabs button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 10px 12px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-weight: 550;
+}
+#app .tabs button:hover { color: var(--text); background: transparent }
+#app .tabs button[aria-pressed=true],
+#app .tabs button[aria-pressed=true]:hover {
+  background: transparent;
+  color: var(--text);
+  border-bottom-color: var(--primary);
+}
+
+/* ---------- Cards: flat panels ---------- */
+#app .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: none;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+#app .card h2 { font-size: 16px; margin: 0 0 8px }
+
+/* A card inside a card is not a second box: it becomes a section of the parent. */
+#app .card .card {
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 14px 0 0;
+  margin: 14px 0 0;
+  background: transparent;
+}
+#app .card .card.plain { border-top: 0; padding-top: 0; margin-top: 0 }
+
+/* Panel heading row: title left, action right */
+#app .panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+#app .panel-head h2 { margin: 0 }
+#app .panel-head .muted { margin: 2px 0 0; font-size: 13px }
+
+/* ---------- Lists: one line per item ---------- */
+#app .list {
+  display: grid;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+#app .card .list { border-radius: 8px }
+#app .list > .empty, #app .list > .muted, #app .list > .message { margin: 0; border: 0; padding: 22px; text-align: center }
+
+#app .card.list-row,
+#app .card .card.list-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+#app .list > .card.list-row:first-child,
+#app .list > :first-child > .card.list-row { border-top: 0 }
+#app .card.list-row:hover { background: var(--hover) }
+#app .list-row .list-main { flex: 1; min-width: 0 }
+#app .list-row .list-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+#app .list-row h2 { margin: 0; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere }
+#app .list-row .list-meta { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45 }
+#app .list-row .list-extra { margin: 6px 0 0; font-size: 13px; color: var(--text) }
+#app .list-row .list-actions { display: flex; align-items: center; gap: 4px; flex: none; flex-wrap: wrap; justify-content: flex-end }
+#app .list-row .list-actions .message { flex-basis: 100% }
+
+#app .list-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--primary);
+}
+#app .list-icon.muted-icon { color: var(--muted); background: var(--hover) }
+#app .list-icon:has(.code-chip) { width: auto; min-width: 48px; padding: 0 9px }
+#app .code-chip { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap }
+#app .list-row.is-inactive h2, #app .list-row.is-inactive .code-chip { color: var(--muted) }
+#app .list-extra svg { vertical-align: -2px; color: var(--muted) }
+
+/* Rows used in older two-column card grids keep a box of their own. */
+#app .card-list-grid > .card.list-row,
+#app .card-list-grid > * > .card.list-row {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  align-items: flex-start;
+}
+#app .term-field { width: 220px; flex: none }
+#app .term-field .field { margin: 0; min-width: 0 }
+
+/* ---------- Badges / chips ---------- */
+#app .badge {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+#app .badge.accent { background: var(--soft); color: var(--primary); border-color: transparent }
+#app .badge.success { background: var(--success-bg); color: var(--success); border-color: transparent }
+#app .badge.danger { background: var(--error-bg); color: var(--error); border-color: transparent }
+
+/* ---------- Tables, notices ---------- */
+#app .table-wrap { border-radius: var(--radius); border-color: var(--border) }
+#app th { background: var(--bg); color: var(--muted); font-size: 12.5px; font-weight: 600 }
+#app .notice { background: var(--soft); border-radius: 8px }
+#app .message { border-radius: 8px }
+#app .empty { border-radius: var(--radius); border-color: var(--border); background: var(--surface) }
+
+/* Load more under a list */
+#app .list + .row { margin-top: 12px }
+
+dialog { border-radius: 12px; border-color: var(--border) }
+
+@media (max-width: 800px) {
+  #app .card.list-row { flex-wrap: wrap; padding: 12px }
+  #app .list-row .list-actions { flex: 0 1 auto; margin-left: auto }
+  #app .toolbar .field, #app .search-field { min-width: 100% }
+}
+
+/* Sidebar group titles stay plain text, not boxes */
+#app .nav-group-toggle,
+#app .nav-group-toggle:hover { border: 0; background: transparent; min-height: 30px; padding: 6px 10px }
+
+/* Filter rows: buttons as tall as the inputs next to them */
+#app .toolbar > button, #app .toolbar > .field + button { min-height: 38px; height: 38px; align-self: end }
+#app .toolbar input:not([type=checkbox]), #app .toolbar select { height: 38px }
+#app .toolbar .field:has(select[name=course]) { flex: 2; min-width: 240px }
+
+/* ---------- Shared helpers for the remaining pages ---------- */
+#app .stack { display: grid; gap: 12px }
+#app .stack > .card { margin: 0 }
+#app .card .stack > .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 0 }
+#app .stat { text-align: right; display: grid; gap: 2px }
+#app .stat small { color: var(--muted); font-size: 12px }
+#app .stat strong { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2 }
+#app .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+#app .post-row .list-extra { color: var(--text) }
+#app .list-row.is-unread h2 { color: var(--text) }
+#app .list-row.is-read h2 { color: var(--muted); font-weight: 550 }
+#app .tabs-action > .muted { font-size: 13px }
+
+/* Overview quick links: whole tile is the button */
+#app .card.quick-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 16px 18px;
+  text-align: left;
+  color: var(--text);
+}
+#app .card.quick-link:hover { border-color: var(--primary); background: var(--surface) }
+#app .quick-link .quick-text { flex: 1; display: grid; gap: 3px; min-width: 0 }
+#app .quick-link strong { font-size: 15px }
+#app .quick-link small { font-size: 13px; font-weight: 450 }
+#app .quick-link > svg:last-child { color: var(--muted) }
+#app .grid:has(> .quick-link) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)) }
+
+/* Profile */
+#app .avatar {
+  width: 46px; height: 46px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: var(--primary); color: var(--primary-text); font-weight: 650;
+}
+#app .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 14px 0 0 }
+#app .details > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px }
+#app .details dt { font-size: 12px; color: var(--muted) }
+#app .details dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere }
+
+/* Library time slots */
+#app .slots { gap: 8px }
+#app .slots button { min-height: 52px; display: grid; gap: 2px; text-align: left; padding: 8px 12px }
+#app .slots button:not(:disabled) { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)) }
+#app .slots button:not(:disabled):hover { background: var(--soft) }
+#app .slots button small { font-size: 12px; font-weight: 450 }
+
+/* Schedule */
+.day-column { border-radius: var(--radius) }
+.course-block { border-radius: 8px }
+
+/* Home page briefs: flat panels instead of gradients */
+#app .daily-hero, .teaching-brief {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+#app .daily-hero .eyebrow, .teaching-brief button span { color: var(--primary) }
+#app .daily-hero .row button, #app .teaching-brief button, #app .next-events button {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+#app .daily-hero .row button:hover, #app .teaching-brief button:hover, #app .next-events button:hover { background: var(--soft) }
+.teaching-brief button small, .next-events small, .next-events span span { color: var(--muted) }
+.next-events .event-icon, .next-events button + button .event-icon { color: var(--primary); background: var(--soft) }
+#app .recommendation { background: var(--surface); border-color: var(--border) }
+.label-chip { color: var(--primary); background: var(--soft) }
+.study-hours summary, .outcome summary, #app .brief-link, .mini-score strong, .tour-return { color: var(--primary) }
+#app .week-preview button[aria-pressed=true], .week-preview .has-events { background: var(--primary); color: var(--primary-text) }
+
+/* Automation Center: one accent instead of six tints */
+#app .tool-card { --tint: var(--soft); --ink: var(--primary) }
+.tool-open:hover { box-shadow: none }
+#app .center-updates { border-left: 3px solid var(--primary) }
+.automation .watch { background: var(--soft); color: var(--primary) }
+.automation .on_track { background: var(--success-bg); color: var(--success) }
+.automation progress { accent-color: var(--primary) }
+
+/* ---------- AI assistant widget ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+
+#app .assistant { right: 22px; bottom: 22px; gap: 14px }
+
+#app .assistant-toggle {
+  width: 54px; height: 54px; min-height: 0; padding: 0;
+  border: 0; border-radius: 50%;
+  background: var(--primary); color: var(--primary-text);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .28);
+  transition: transform .15s ease;
+}
+#app .assistant-toggle:hover { transform: translateY(-2px); filter: brightness(1.08) }
+
+#app .assistant-panel {
+  width: min(380px, calc(100vw - 32px));
+  height: min(540px, calc(100vh - 120px));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, .28);
+  animation: assistant-in .16s ease-out;
+}
+@keyframes assistant-in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+
+#app .assistant-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 12px 12px 16px;
+  background: var(--surface); color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+#app .assistant-avatar {
+  width: 34px; height: 34px; border-radius: 10px; flex: none;
+  display: grid; place-items: center;
+  background: var(--soft); color: var(--primary);
+}
+#app .assistant-title { flex: 1; display: grid; line-height: 1.25; min-width: 0 }
+#app .assistant-title strong { font-size: 15px }
+#app .assistant-title small { font-size: 12px; color: var(--muted) }
+#app .assistant-close {
+  width: 34px; height: 34px; min-height: 0; padding: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 8px;
+  background: transparent; color: var(--muted);
+}
+#app .assistant-close:hover { background: var(--hover); color: var(--text) }
+
+#app .assistant-messages { padding: 16px; gap: 10px; background: var(--bg) }
+#app .assistant-msg {
+  max-width: 85%;
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 14px; line-height: 1.5;
+}
+#app .assistant-msg.from-assistant {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+#app .assistant-msg.from-user {
+  background: var(--primary); color: var(--primary-text);
+  border-bottom-right-radius: 4px;
+}
+#app .assistant-tour {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 8px; min-height: 32px; padding: 5px 11px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--soft); color: var(--primary);
+  font-size: 13px; font-weight: 600;
+}
+#app .assistant-tour:hover { border-color: var(--primary); background: var(--soft) }
+
+#app .assistant-typing { display: flex; gap: 4px; align-items: center; padding: 12px 14px }
+#app .assistant-typing > span:not(.sr-only) {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--muted);
+  animation: assistant-dot 1.2s infinite ease-in-out;
+}
+#app .assistant-typing > span:nth-child(2) { animation-delay: .15s }
+#app .assistant-typing > span:nth-child(3) { animation-delay: .3s }
+@keyframes assistant-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0) } 40% { opacity: 1; transform: translateY(-3px) } }
+
+#app .assistant-error { border-radius: 10px; font-size: 13px }
+
+#app .assistant-form {
+  align-items: flex-end; gap: 8px;
+  margin: 0; padding: 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+#app .assistant-form textarea {
+  flex: 1; min-height: 42px; max-height: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--input); color: var(--text);
+  font-size: 14px; line-height: 1.4;
+  resize: none;
+}
+#app .assistant-form textarea:focus-visible { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px var(--soft) }
+#app .assistant-send {
+  width: 42px; height: 42px; min-height: 0; padding: 0; flex: none;
+  display: grid; place-items: center;
+  border: 0; border-radius: 12px;
+  background: var(--primary); color: var(--primary-text);
+}
+#app .assistant-send:hover { filter: brightness(1.08); background: var(--primary) }
+#app .assistant-send:disabled { opacity: .35 }
+
+@media (prefers-reduced-motion: reduce) {
+  #app .assistant-panel, #app .assistant-typing > span { animation: none }
+}
+@media (max-width: 800px) {
+  #app .assistant-toggle { width: 42px; height: 42px }
+  #app .assistant-toggle svg { width: 20px; height: 20px }
+}
+
+/* ---------- Dialogs and their forms: compact, two columns ---------- */
+dialog {
+  max-width: 640px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .35);
+}
+dialog::backdrop { background: rgba(10, 14, 20, .55) }
+dialog .dialog-head { padding: 14px 16px 14px 22px }
+dialog .dialog-head h2 { font-size: 17px; font-weight: 650 }
+dialog .dialog-close {
+  width: 34px; height: 34px; min-height: 0; padding: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 8px; background: transparent; color: var(--muted);
+}
+dialog .dialog-close:hover { background: var(--hover); color: var(--text) }
+dialog .dialog-body { padding: 16px 22px 18px }
+
+dialog .notice { margin: 0 0 14px; padding: 9px 12px; font-size: 13px; line-height: 1.45 }
+dialog .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px }
+dialog .form-grid > .wide, dialog .form-grid > .check, dialog .form-grid > .meeting,
+dialog .form-grid > :not(label) { grid-column: 1 / -1 }
+dialog label.field { margin: 0 }
+dialog .field > span { font-size: 12.5px; font-weight: 550; color: var(--muted); margin-bottom: 5px }
+dialog input:not([type=checkbox]), dialog select, dialog textarea {
+  min-height: 38px; padding: 8px 11px; font-size: 14px;
+  border-radius: 8px; border-color: var(--border); background: var(--input);
+}
+dialog textarea { min-height: 84px }
+dialog select[multiple] { min-height: 110px }
+dialog .check { margin: 2px 0 }
+dialog .help { margin: 4px 0 0; font-size: 12px }
+dialog .field-error:empty { display: none }
+dialog .message { margin: 12px 0 0 }
+dialog .form-actions {
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin: 16px -22px -18px; padding: 12px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 0 0 14px 14px;
+}
+dialog button { min-height: 36px; padding: 7px 14px; border-radius: 8px; font-weight: 550 }
+dialog button.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text) }
+dialog .dialog-body .card { border-radius: 10px }
+
+@media (max-width: 560px) {
+  dialog .form-grid { grid-template-columns: 1fr }
+}
+
+/* The tour is drawn inside an open form's layer; keep the form's button sizes off it. */
+dialog .tour-panel .tour-bar button { min-width: 36px; padding: 0 }

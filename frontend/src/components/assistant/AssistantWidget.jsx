@@ -3,6 +3,7 @@ import { t, useLanguage } from '../../i18n/language.js';
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../../api/client.js';
 import { useTour } from '../../tours/TourProvider.jsx';
+import Icon from '../layout/Icon.jsx';
 
 // The model can take a while on the first message (it loads into memory).
 const TIMEOUT_MS = 120000;
@@ -43,7 +44,7 @@ export default function AssistantWidget() {
 
     try {
       const data = await request(
-        '/api/assistant/chat/', 'POST', { message, history }, true, true, TIMEOUT_MS
+        '/api/assistant/chat/', 'POST', { message, history, language }, true, true, TIMEOUT_MS
       );
       setTurns(current => [...current, { role: 'assistant', content: data.reply, tour: data.tour }]);
     } catch (failure) {
@@ -64,14 +65,19 @@ export default function AssistantWidget() {
       {open && (
         <section className="assistant-panel" id="assistant-panel" aria-label={t("Assistant")}>
           <div className="assistant-head">
-            <strong>{t("Assistant")}</strong>
+            <span className="assistant-avatar" aria-hidden="true"><Icon name="sparkle" size={18} /></span>
+            <div className="assistant-title">
+              <strong>{t("Assistant")}</strong>
+              <small>{busy ? t("Thinking…") : t("AI assistant")}</small>
+            </div>
             <button
               type="button"
               className="assistant-close"
               aria-label={t("Close assistant")}
+              title={t("Close assistant")}
               onClick={() => setOpen(false)}
             >
-              ×
+              <Icon name="close" size={18} />
             </button>
           </div>
 
@@ -80,20 +86,25 @@ export default function AssistantWidget() {
             {turns.map((turn, index) => (
               <div key={index} className={'assistant-msg from-' + turn.role}>
                 {turn.content}
-                {Object.hasOwn(tour.options, turn.tour) && <button type="button" onClick={() => {
+                {Object.hasOwn(tour.options, turn.tour) && <button type="button" className="assistant-tour" onClick={() => {
                   setOpen(false);
                   tour.start(turn.tour);
                 }}>{language === 'en' ? names[turn.tour] : tour.options[turn.tour].title} →</button>}
               </div>
             ))}
-            {busy && <p className="assistant-msg from-assistant muted">{t("Thinking…")}</p>}
+            {busy && (
+              <p className="assistant-msg from-assistant assistant-typing">
+                <span /><span /><span />
+                <span className="sr-only">{t("Thinking…")}</span>
+              </p>
+            )}
             {error && <p className="assistant-error" role="alert">{t(error)}</p>}
           </div>
 
           <form className="assistant-form" onSubmit={send}>
             <textarea
               ref={inputRef}
-              rows={2}
+              rows={1}
               value={text}
               maxLength={2000}
               placeholder={t("Type a message…")}
@@ -101,7 +112,15 @@ export default function AssistantWidget() {
               onChange={event => setText(event.target.value)}
               onKeyDown={onKeyDown}
             />
-            <button type="submit" className="primary" disabled={busy || !text.trim()}>{t("Send")}</button>
+            <button
+              type="submit"
+              className="assistant-send"
+              disabled={busy || !text.trim()}
+              aria-label={t("Send")}
+              title={t("Send")}
+            >
+              <Icon name="send" size={18} />
+            </button>
           </form>
         </section>
       )}
@@ -114,14 +133,7 @@ export default function AssistantWidget() {
         aria-controls="assistant-panel"
         onClick={() => setOpen(!open)}
       >
-        {open ? '×' : (
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 6.5a1.5 1.5 0 1 0 0 .01Zm5 0a1.5 1.5 0 1 0 0 .01Zm5 0a1.5 1.5 0 1 0 0 .01Z"
-            />
-          </svg>
-        )}
+        {open ? <Icon name="down" size={24} /> : <Icon name="sparkle" size={24} />}
       </button>
     </div>
   );

@@ -1,5 +1,6 @@
 import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
 import Loading from '../../components/ui/Loading.jsx';
 import Paged from '../../components/ui/Paged.jsx';
 import SectionCard from '../../components/academic/SectionCard.jsx';
@@ -92,13 +93,30 @@ function RegistrationTerm({ termId, termQuery }) {
 
             {form
               ? (
-                <Card title={t("Your selection")} className="tour-selection">
-                  <Badge value={form.status} />
-                  <p>
-                    {`${form.counted_credit}/${term.max_credit}${t(" counted credits · ")}` +
-                      `${form.counted_ects}/${term.max_ects}${t(" counted ECTS · ")}` +
-                      `${t("Total: ")}${form.total_credit} ${t("Credits")} / ${form.total_ects}${t(" ECTS")}`}
-                  </p>
+                <Card className="tour-selection">
+                  <div className="panel-head">
+                    <div>
+                      <div className="list-title"><h2>{t("Your selection")}</h2><Badge value={form.status} /></div>
+                      <p className="muted">
+                        {`${form.counted_credit}/${term.max_credit}${t(" counted credits · ")}` +
+                          `${form.counted_ects}/${term.max_ects}${t(" counted ECTS · ")}` +
+                          `${t("Total: ")}${form.total_credit} ${t("Credits")} / ${form.total_ects}${t(" ECTS")}`}
+                      </p>
+                    </div>
+                    {open && ['DRAFT', 'RETURNED'].includes(form.status) && (
+                      <ActionButton
+                        className="primary"
+                        tour="submit-registration"
+                        onClick={() => confirmAction(
+                          t('Submit registration?'),
+                          t('Send this course selection to your advisor for approval.'),
+                          () => request(`/api/registration/${form.id}/submit/`, 'POST', {})
+                        )}
+                      >
+                        {t("Submit to advisor")}
+                      </ActionButton>
+                    )}
+                  </div>
                   {form.advisor_note && <p className="notice">{t('Advisor note: ') + form.advisor_note}</p>}
 
                   <DataTable
@@ -109,31 +127,16 @@ function RegistrationTerm({ termId, termQuery }) {
                       itemNotes(item),
                       <div>
                         {open && (
-                          <ActionButton onClick={() => confirmAction(
+                          <IconButton icon="trash" danger label={t("Remove")} onClick={() => confirmAction(
                             t('Remove course?'),
                             `${item.section.course.code}${t(" will be removed. ")}` +
                               t('Changes require a new advisor approval.'),
                             () => request(`/api/registration/items/${item.id}/`, 'DELETE')
-                          )}>
-                            {t("Remove")}
-                          </ActionButton>
+                          )} />
                         )}
                       </div>
                     ])}
                   />
-
-                  {open && ['DRAFT', 'RETURNED'].includes(form.status) && (
-                    <ActionButton
-                      className="primary"
-                      onClick={() => confirmAction(
-                        t('Submit registration?'),
-                        t('Send this course selection to your advisor for approval.'),
-                        () => request(`/api/registration/${form.id}/submit/`, 'POST', {})
-                      )}
-                    >
-                      {t("Submit to advisor")}
-                    </ActionButton>
-                  )}
                 </Card>
               )
               : <Empty>{t("You have not selected any courses for this term.")}</Empty>}
@@ -142,6 +145,7 @@ function RegistrationTerm({ termId, termQuery }) {
               <Card title={t("Available sections")} className="tour-sections">
                 <Paged
                   path={'/api/courses/sections/' + termQuery}
+                  itemsClassName="list"
                   render={section => {
                     if (!allowed.has(section.course.id)) return null;
 
@@ -153,6 +157,7 @@ function RegistrationTerm({ termId, termQuery }) {
                       <SectionCard section={section}>
                         <ActionButton
                           className="primary"
+                          tour="add-section"
                           disabled={!!alreadyAdded || !open || section.seats_taken >= section.quota}
                           onClick={() => request('/api/registration/items/', 'POST', {
                             section: section.id

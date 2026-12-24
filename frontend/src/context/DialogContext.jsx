@@ -2,6 +2,7 @@ import { t, useLanguage } from '../i18n/language.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import FormEditor from '../components/forms/FormEditor.jsx';
 import { usePage } from './PageContext.jsx';
+import Icon from '../components/layout/Icon.jsx';
 
 const DialogContext = createContext(null);
 
@@ -82,8 +83,9 @@ export function DialogProvider({ children }) {
       >
         <div className="dialog-head">
           <h2 id="dialog-title">{state?.title}</h2>
-          <button type="button" aria-label={t("Close dialog")} onClick={closeModal}>
-            {t("Close")}
+          <button type="button" className="dialog-close" aria-label={t("Close dialog")}
+            title={t("Close dialog")} onClick={closeModal}>
+            <Icon name="close" size={18} />
           </button>
         </div>
         <div className="dialog-body" key={state?.key}>

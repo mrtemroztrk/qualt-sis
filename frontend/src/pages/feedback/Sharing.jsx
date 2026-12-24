@@ -1,7 +1,8 @@
 import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
-import { Badge, Card, PageHead } from '../../components/ui/basic.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { Badge, ListRow, PageHead } from '../../components/ui/basic.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
 import { date } from '../../utils/format.js';
 import { openSharingDetail } from './SharingDetail.jsx';
@@ -21,14 +22,18 @@ export default function Sharing() {
 
       <Paged
         path="/api/feedback/sharing-requests/"
+        itemsClassName="list"
         render={proposal => (
-          <Card title={proposal.feedback_title}>
-            <Badge value={proposal.state} />
-            <p className="muted">{`${proposal.student.name} · ${date(proposal.created_at)}`}</p>
+          <ListRow
+            icon={<Icon name="sharing" size={17} />}
+            title={proposal.feedback_title}
+            badges={<Badge value={proposal.state} />}
+            meta={`${proposal.student.name} · ${date(proposal.created_at)}`}
+          >
             <ActionButton onClick={() => openSharingDetail(dialog, proposal.id)}>
               {t("Review proposal")}
             </ActionButton>
-          </Card>
+          </ListRow>
         )}
       />
     </>

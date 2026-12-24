@@ -1,5 +1,5 @@
 import { t, useLanguage } from '../../i18n/language.js';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Field from './Field.jsx';
 import MeetingsField from './MeetingsField.jsx';
 import { fromRaw, toRaw } from './fields.js';
@@ -15,7 +15,8 @@ import { current, getEpoch } from '../../api/session.js';
  *  - validate:   (values) => void, may throw or adjust values
  *  - after:      (result) => void, runs after a successful save
  *                (default: reload the current page)
- *  - fieldProps: (raw) => ({ fieldName: { disabled, required } })
+ *  - fieldProps: (raw) => ({ fieldName: { disabled, required, hidden } })
+ *                hidden fields are not shown and are sent empty, like disabled ones
  *  - transform:  (raw) => raw, runs on every change
  */
 export default function FormEditor({ fields, initial, save, options, onDone, onCancel }) {
@@ -26,6 +27,12 @@ export default function FormEditor({ fields, initial, save, options, onDone, onC
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const formRef = useRef(null);
+
+  // Start typing in the first box rather than on the dialog's close button.
+  useEffect(() => {
+    formRef.current?.querySelector('input:not([type=checkbox]), select, textarea')?.focus();
+  }, []);
 
   const dynamic = options.fieldProps ? options.fieldProps(raw) : {};
 
@@ -51,7 +58,7 @@ export default function FormEditor({ fields, initial, save, options, onDone, onC
       const values = Object.fromEntries(
         fields.map(field => [
           field.name,
-          dynamic[field.name]?.disabled && field.type !== 'meetings'
+          (dynamic[field.name]?.disabled || dynamic[field.name]?.hidden) && field.type !== 'meetings'
             ? fromRaw(field, '')
             : fromRaw(field, raw[field.name])
         ])
@@ -85,10 +92,11 @@ export default function FormEditor({ fields, initial, save, options, onDone, onC
   };
 
   return (
-    <form onSubmit={submit}>
+    <form ref={formRef} onSubmit={submit}>
       {options.notice && <p className="notice">{options.notice}</p>}
 
-      {fields.map(field => field.type === 'meetings'
+      <div className="form-grid">
+      {fields.filter(field => !dynamic[field.name]?.hidden).map(field => field.type === 'meetings'
         ? (
           <MeetingsField
             key={field.name}
@@ -107,15 +115,16 @@ export default function FormEditor({ fields, initial, save, options, onDone, onC
             required={dynamic[field.name]?.required}
           />
         ))}
-
-      <div className="row">
-        <button className="primary" type="submit" disabled={busy}>
-          {options.submit || t('Save')}
-        </button>
-        <button type="button" onClick={onCancel}>{t("Cancel")}</button>
       </div>
 
       <p className="message" role="alert">{t(message)}</p>
+
+      <div className="form-actions">
+        <button type="button" onClick={onCancel}>{t("Cancel")}</button>
+        <button className="primary" type="submit" disabled={busy}>
+          {options.submit || t('Save')}
+        </button>
+      </div>
     </form>
   );
 }

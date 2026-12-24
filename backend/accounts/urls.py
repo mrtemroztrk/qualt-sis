@@ -1,6 +1,8 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
+    BulkUserImportView,
+    BulkUserTemplateView,
     ChangePasswordView,
     CreateUserView,
     LoginView,
@@ -18,5 +20,7 @@ urlpatterns = [
     path("me/", MeView.as_view(), name="me"),
     path("change-password/", ChangePasswordView.as_view(), name="change_password"),
     path("users/", CreateUserView.as_view(), name="create_user"),
+    path("users/import/", BulkUserImportView.as_view(), name="bulk_user_import"),
+    path("users/import/template/", BulkUserTemplateView.as_view(), name="bulk_user_template"),
     path("users/<int:pk>/", UserAssignmentView.as_view(), name="user_assignment"),
 ]

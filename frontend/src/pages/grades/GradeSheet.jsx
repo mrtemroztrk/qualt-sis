@@ -2,7 +2,9 @@ import { t, useLanguage } from '../../i18n/language.js';
 import { useRef, useState } from 'react';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Loading from '../../components/ui/Loading.jsx';
-import { Badge, Card, DataTable, Empty } from '../../components/ui/basic.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { Badge, Card, DataTable, Empty, ListRow } from '../../components/ui/basic.jsx';
 import { F, choice, num } from '../../components/forms/fields.js';
 import { download, request } from '../../api/client.js';
 import { useDialog } from '../../context/DialogContext.jsx';
@@ -69,52 +71,44 @@ function ComponentCard({ component, sheet, refresh }) {
   };
 
   return (
-    <Card title={component.name}>
-      <Badge value={component.kind} />
-      <p className="muted">
-        {`${component.weight}${t("% - max ")}${component.max_score} - ${component.grade_count} grades`}
-      </p>
-      {component.is_published && <Badge value="Published" />}
-
-      <div className="row">
-        <ActionButton onClick={() => openGradeEntry(editor, component, sheet, refresh)}>
-          {t("Enter grades")}
-        </ActionButton>
-        <ActionButton onClick={() => download(base + 'grades/template/', `${component.name || 'grades'}.csv`)}>
-          {t("Download template")}
-        </ActionButton>
-        <ImportButton inputRef={upload} onFile={importFile} />
-        <ActionButton onClick={() => editor(
-          t('Edit grading component'),
-          componentFields(),
-          component,
-          values => request(base, 'PATCH', values),
-          { after: refresh }
-        )}>
-          {t("Edit")}
-        </ActionButton>
-        <ActionButton onClick={() => request(
-          base + (component.is_published ? 'unpublish/' : 'publish/'),
-          'POST',
-          {}
-        ).then(refresh)}>
-          {component.is_published ? t('Unpublish') : t('Publish')}
-        </ActionButton>
-        {!component.grade_count && !component.is_published && (
-          <ActionButton
-            className="danger"
-            onClick={() => confirmAction(
-              t('Delete component?'),
-              t('This component has no grades and can be removed.'),
-              () => request(base, 'DELETE'),
-              refresh
-            )}
-          >
-            {t("Delete")}
-          </ActionButton>
-        )}
-      </div>
-    </Card>
+    <ListRow
+      icon={<span className="code-chip">{`${Number(component.weight)}%`}</span>}
+      title={component.name}
+      badges={<>
+        <Badge value={component.kind} />
+        {component.is_published && <Badge value="Published" />}
+      </>}
+      meta={`${t("Maximum score")}: ${Number(component.max_score)} · ${component.grade_count} ${t("grades entered")}`}
+    >
+      <ActionButton tour="enter-grades" onClick={() => openGradeEntry(editor, component, sheet, refresh)}>
+        {t("Enter grades")}
+      </ActionButton>
+      <ImportButton inputRef={upload} onFile={importFile} />
+      <ActionButton tour={component.is_published ? undefined : 'publish-grades'} onClick={() => request(
+        base + (component.is_published ? 'unpublish/' : 'publish/'),
+        'POST',
+        {}
+      ).then(refresh)}>
+        {component.is_published ? t('Unpublish') : t('Publish')}
+      </ActionButton>
+      <IconButton icon="download" tour="grades-template" label={t("Download template")}
+        onClick={() => download(base + 'grades/template/', `${component.name || 'grades'}.csv`)} />
+      <IconButton icon="edit" label={t("Edit grading component")} onClick={() => editor(
+        t('Edit grading component'),
+        componentFields(),
+        component,
+        values => request(base, 'PATCH', values),
+        { after: refresh }
+      )} />
+      {!component.grade_count && !component.is_published && (
+        <IconButton icon="trash" danger label={t("Delete component")} onClick={() => confirmAction(
+          t('Delete component?'),
+          t('This component has no grades and can be removed.'),
+          () => request(base, 'DELETE'),
+          refresh
+        )} />
+      )}
+    </ListRow>
   );
 }
 
@@ -142,7 +136,7 @@ function ImportButton({ inputRef, onFile }) {
   return (
     <>
       <input ref={inputRef} type="file" accept=".csv,text/csv" hidden onChange={change} />
-      <button type="button" disabled={busy} onClick={() => inputRef.current.click()}>
+      <button type="button" data-tour="import-grades" disabled={busy} onClick={() => inputRef.current.click()}>
         {t("Import CSV")}
       </button>
       {error && <p className="message" role="alert">{error.message}</p>}
@@ -166,31 +160,52 @@ export default function GradeSheet({ sectionId, onBack }) {
     <Loading state={state} retry={refresh}>
       {sheet => (
         <>
-          <Card title={`${sheet.section.course_code} - ${sheet.section.course_name}`}>
-            <p>{`${t("Section ")}${sheet.section.number} - ${sheet.section.term}`}</p>
-            <p className="muted">{`${t("Total component weight: ")}${sheet.weight_total}%`}</p>
-            <button type="button" onClick={onBack}>{t("Back to sections")}</button>
+          <Card>
+            <div className="panel-head">
+              <div className="row">
+                <button type="button" className="icon-btn" onClick={onBack}
+                  title={t("Back to sections")} aria-label={t("Back to sections")}>
+                  <Icon name="back" size={18} />
+                </button>
+                <div>
+                  <h2>{`${sheet.section.course_code} · ${sheet.section.course_name}`}</h2>
+                  <p className="muted">{`${t("Section ")}${sheet.section.number} · ${sheet.section.term}`}</p>
+                </div>
+              </div>
+              <div className="stat" data-tour="weight-total">
+                <small>{t("Total component weight")}</small>
+                <strong>{`${Number(sheet.weight_total)}%`}</strong>
+              </div>
+            </div>
           </Card>
 
-          <Card title={t("Grading components")}>
-            <ActionButton
-              className="primary"
-              onClick={() => editor(
-                t('New grading component'),
-                componentFields(),
-                { weight: 0, max_score: 100, display_order: sheet.components.length + 1 },
-                values => request(`/api/grades/teaching/sections/${sectionId}/components/`, 'POST', values),
-                { after: refresh }
-              )}
-            >
-              {t("Add component")}
-            </ActionButton>
+          <Card>
+            <div className="panel-head">
+              <h2>{t("Grading components")}</h2>
+              <ActionButton
+                className="primary"
+                tour="add-component"
+                onClick={() => editor(
+                  t('New grading component'),
+                  componentFields(),
+                  { weight: 0, max_score: 100, display_order: sheet.components.length + 1 },
+                  values => request(`/api/grades/teaching/sections/${sectionId}/components/`, 'POST', values),
+                  { after: refresh }
+                )}
+              >
+                <span className="btn-icon"><Icon name="plus" size={16} />{t("Add component")}</span>
+              </ActionButton>
+            </div>
 
-            {sheet.components.map(component => (
-              <ComponentCard key={component.id} component={component} sheet={sheet} refresh={refresh} />
-            ))}
-
-            {!sheet.components.length && <Empty>{t("No grading components have been created.")}</Empty>}
+            {sheet.components.length
+              ? (
+                <div className="list">
+                  {sheet.components.map(component => (
+                    <ComponentCard key={component.id} component={component} sheet={sheet} refresh={refresh} />
+                  ))}
+                </div>
+              )
+              : <Empty>{t("No grading components have been created.")}</Empty>}
           </Card>
 
           <Card title={t("Grade sheet")}>
@@ -205,7 +220,7 @@ export default function GradeSheet({ sectionId, onBack }) {
                 gradeStudentName(student),
                 ...sheet.components.map(component => student.grades[String(component.id)] ?? '-'),
                 student.average ?? '-',
-                student.graded_weight == null ? '-' : `${student.graded_weight}%`
+                student.graded_weight == null ? '-' : `${Number(student.graded_weight)}%`
               ])}
             />
           </Card>

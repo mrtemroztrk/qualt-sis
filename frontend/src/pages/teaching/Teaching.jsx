@@ -1,5 +1,5 @@
 import { t, useLanguage } from '../../i18n/language.js';
-import ActionButton from '../../components/ui/ActionButton.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
 import SectionCard from '../../components/academic/SectionCard.jsx';
 import TermGate from '../../components/academic/TermGate.jsx';
@@ -19,15 +19,14 @@ export default function Teaching() {
           <Paged
             key={term}
             path={'/api/courses/my-sections/' + termQuery}
+            itemsClassName="list"
             render={section => (
               <SectionCard section={section}>
-                <ActionButton onClick={() => openRoster(
+                <IconButton icon="users" label={t("View students")} onClick={() => openRoster(
                   dialog,
                   `/api/courses/my-sections/${section.id}/students/`,
                   section.course.code
-                )}>
-                  {t("View students")}
-                </ActionButton>
+                )} />
               </SectionCard>
             )}
           />

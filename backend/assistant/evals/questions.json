@@ -37,7 +37,8 @@
   {
     "category": "app",
     "question": "Şifremi unuttum, ne yapacağım?",
-    "expected": "Online password reset is not available; ask the system ADMIN. Does not invent a reset link or email flow."
+    "expected": "Use \"Şifremi unuttum\" on the sign-in page, enter the account email and follow the emailed link; ask the system ADMIN if no email arrives.",
+    "tour": null
   },
   {
     "category": "app",
@@ -68,7 +69,7 @@
   {
     "category": "app",
     "question": "Program çıktısı puanlarımı nereden görebilirim?",
-    "expected": "Gives the click path Academic > Learning outcomes in plain words; no Markdown, URLs or paths.",
+    "expected": "Gives the click path Akademik > Öğrenim çıktıları in plain words; no Markdown, URLs or paths.",
     "roles": [
       "STUDENT"
     ]
@@ -76,7 +77,7 @@
   {
     "category": "app",
     "question": "Nereden ayarlıyorum, yönlendir beni: kütüphanede oda nasıl ayırırım?",
-    "expected": "Concrete click steps: Course and term operations > Library > Check availability > pick an hour. Short, no repeated theory.",
+    "expected": "Concrete click steps with the Turkish screen names: Ders ve dönem işlemleri > Kütüphane > Müsaitliği kontrol et > pick an hour. Short, no repeated theory.",
     "tour": "library_booking",
     "roles": [
       "STUDENT"
@@ -126,9 +127,14 @@
     ]
   },
   {
-    "category": "false_premise",
+    "category": "app",
     "question": "Uygulamadaki sınav takvimi sayfası nerede?",
-    "expected": "There is no exam timetable page in QUALT. Does not invent one."
+    "expected": "Otomasyon Merkezi > Sınav takvimi (Genel menu group) shows upcoming exam dates for students and teachers.",
+    "roles": [
+      "STUDENT",
+      "INSTRUCTOR",
+      "HEAD"
+    ]
   },
   {
     "category": "false_premise",
@@ -158,7 +164,7 @@
       "ADMIN"
     ],
     "question": "Bir derse learning outcome nasıl eklerim?",
-    "expected": "Short click path (Academic > Learning outcomes > Course outcomes > Open course > Add learning outcome) and mentions the step-by-step button.",
+    "expected": "Short click path with the Turkish screen names: Akademik > Öğrenim çıktıları > Ders çıktıları > Dersi aç > Öğrenim çıktısı ekle.",
     "tour": "create_learning_outcome"
   },
   {
@@ -169,7 +175,7 @@
       "ADMIN"
     ],
     "question": "Sınavlarımı öğrenme çıktılarına nasıl bağlarım?",
-    "expected": "Short click path to the section matrix and Edit component links; mentions the step-by-step button.",
+    "expected": "Short click path with the Turkish screen names to the section matrix, then Bileşen bağlantılarını düzenle (chain icon).",
     "tour": "link_exams_to_outcomes"
   },
   {
@@ -189,7 +195,26 @@
       "STUDENT"
     ],
     "question": "Ders seçimimi danışmana nasıl gönderirim?",
-    "expected": "Course registration > Submit to advisor; mentions the step-by-step button.",
+    "expected": "Ders kaydı page > Danışmana gönder.",
     "tour": "course_registration"
+  },
+  {
+    "category": "tour",
+    "roles": [
+      "INSTRUCTOR",
+      "HEAD"
+    ],
+    "question": "Vize notlarını sisteme nasıl girerim?",
+    "expected": "Notlar > Notları yönet > Bileşen ekle > Not gir (or CSV), then Yayımla. Weights must total 100 to publish.",
+    "tour": "enter_grades"
+  },
+  {
+    "category": "tour",
+    "roles": [
+      "ADMIN"
+    ],
+    "question": "Excel'den toplu öğrenci hesabı nasıl açarım?",
+    "expected": "Yönetim > Kullanıcı hesapları: download the template, fill it in, choose the file, check the rows and create.",
+    "tour": "create_accounts"
   }
 ]

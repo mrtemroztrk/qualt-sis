@@ -23,9 +23,10 @@ function SectionPicker({ path, label, onOpen }) {
   return (
     <Paged
       path={path}
+      itemsClassName="list"
       render={section => (
         <SectionCard section={forCard(section)}>
-          <button type="button" className="primary" onClick={() => onOpen(String(section.id))}>
+          <button type="button" className="primary" data-tour="open-matrix" onClick={() => onOpen(String(section.id))}>
             {label}
           </button>
         </SectionCard>

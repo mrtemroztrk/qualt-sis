@@ -2,7 +2,8 @@ import { t, useLanguage } from '../../i18n/language.js';
 import { useEffect, useState } from 'react';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
-import { Badge, Card, PageHead, Tabs } from '../../components/ui/basic.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { ListRow, PageHead, Tabs } from '../../components/ui/basic.jsx';
 import { request } from '../../api/client.js';
 import { useRemembered } from '../../context/AppStateContext.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
@@ -36,7 +37,7 @@ function UnreadCount() {
     };
   }, [language]);
 
-  return <p className="muted">{text}</p>;
+  return <span className="muted">{text}</span>;
 }
 
 export default function Notifications() {
@@ -53,17 +54,20 @@ export default function Notifications() {
         items={[['all', t('All')], ['unread', t('Unread')]]}
         selected={unread ? 'unread' : 'all'}
         onChange={value => setUnread(value === 'unread')}
+        action={<UnreadCount />}
       />
-
-      <UnreadCount />
 
       <Paged
         path={'/api/feedback/notifications/' + (unread ? '?unread=true' : '')}
+        itemsClassName="list"
         render={notification => (
-          <Card title={human(notification.event)}>
-            <p className="muted">{date(notification.created_at)}</p>
-            <Badge value={notification.is_read ? 'READ' : 'UNREAD'} />
-            <div className="row">
+          <ListRow
+            className={notification.is_read ? 'is-read' : 'is-unread'}
+            icon={<Icon name="notifications" size={17} />}
+            title={human(notification.event)}
+            badges={!notification.is_read && <span className="badge accent">{t('New')}</span>}
+            meta={date(notification.created_at)}
+          >
               {notification.sharing_request && (
                 <ActionButton onClick={() => openSharingDetail(dialog, notification.sharing_request)}>
                   {t("Open sharing request")}
@@ -83,8 +87,7 @@ export default function Notifications() {
                   {t("Mark as read")}
                 </ActionButton>
               )}
-            </div>
-          </Card>
+          </ListRow>
         )}
       />
     </>
