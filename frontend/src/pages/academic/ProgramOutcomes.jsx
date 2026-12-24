@@ -2,7 +2,9 @@ import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Loading from '../../components/ui/Loading.jsx';
 import Paged from '../../components/ui/Paged.jsx';
-import { Badge, Card, PageHead } from '../../components/ui/basic.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { ListRow, PageHead } from '../../components/ui/basic.jsx';
 import { F, check, choice, departmentOptions, num } from '../../components/forms/fields.js';
 import { request } from '../../api/client.js';
 import { useAppState } from '../../context/AppStateContext.jsx';
@@ -38,40 +40,42 @@ export default function ProgramOutcomes() {
           <PageHead
             title={t("Program outcomes")}
             subtitle={t("The knowledge and skills your program aims to develop.")}
+            action={canManage && (
+              <ActionButton
+                className="primary"
+                onClick={() => editor(
+                  t('New program outcome'),
+                  outcomeFields(isAdmin, departments),
+                  {},
+                  values => request('/api/program-outcomes/', 'POST', values)
+                )}
+              >
+                <span className="btn-icon"><Icon name="plus" size={16} />{t("Add outcome")}</span>
+              </ActionButton>
+            )}
           />
-
-          {canManage && (
-            <ActionButton
-              className="primary"
-              onClick={() => editor(
-                t('New program outcome'),
-                outcomeFields(isAdmin, departments),
-                {},
-                values => request('/api/program-outcomes/', 'POST', values)
-              )}
-            >
-              {t("Add outcome")}
-            </ActionButton>
-          )}
 
           <Paged
             path="/api/program-outcomes/"
+            itemsClassName="list"
             render={outcome => (
-              <Card title={`${outcome.code} · ${outcome.title}`}>
-                <p className="muted">{outcome.department_name || t('Awaiting department assignment')}</p>
-                <p className="copy">{outcome.description}</p>
-                {!outcome.is_active && <Badge value="Inactive" />}
+              <ListRow
+                className={outcome.is_active ? '' : 'is-inactive'}
+                icon={<span className="code-chip">{outcome.code}</span>}
+                title={outcome.title}
+                badges={!outcome.is_active && <span className="badge danger">{t('Inactive')}</span>}
+                meta={outcome.department_name || t('Awaiting department assignment')}
+                extra={outcome.description && <p className="list-extra copy">{outcome.description}</p>}
+              >
                 {canManage && (
-                  <ActionButton onClick={() => editor(
+                  <IconButton icon="edit" label={t("Edit program outcome")} onClick={() => editor(
                     t('Edit program outcome'),
                     outcomeFields(isAdmin, departments, outcome),
                     outcome,
                     values => request(`/api/program-outcomes/${outcome.id}/`, 'PATCH', values)
-                  )}>
-                    {t("Edit")}
-                  </ActionButton>
+                  )} />
                 )}
-              </Card>
+              </ListRow>
             )}
           />
         </>

@@ -3,6 +3,7 @@ import { t, useLanguage } from '../../i18n/language.js';
 import TeachingBrief from '../automations/components/TeachingBrief.jsx';
 import DailyBrief from '../automations/components/DailyBrief.jsx';
 import Paged from '../../components/ui/Paged.jsx';
+import Icon from '../../components/layout/Icon.jsx';
 import { Card, PageHead } from '../../components/ui/basic.jsx';
 import PostCard from './PostCard.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -36,15 +37,20 @@ export default function Overview() {
       {is('INSTRUCTOR', 'HEAD') && <TeachingBrief open={id => navigate('/automations?tool=' + id)} />}
       <div className="grid">
         {links.map(([id, title, description]) => (
-          <Card key={id} title={t(title)}>
-            <p className="muted">{t(description)}</p>
-            <button type="button" onClick={() => navigate(pathOf(id))}>{t("Open")} →</button>
-          </Card>
+          <button key={id} type="button" className="card quick-link" onClick={() => navigate(pathOf(id))}>
+            <span className="list-icon"><Icon name={id} size={18} /></span>
+            <span className="quick-text">
+              <strong>{t(title)}</strong>
+              <small>{t(description)}</small>
+            </span>
+            <Icon name="chevron" size={18} />
+          </button>
         ))}
       </div>
 
       <Card title={t("Official announcements")}>
         <Paged
+          itemsClassName="list"
           path="/api/announcements/official/?page_size=3"
           render={item => <PostCard announcement={item} channel="official" manage={false} />}
         />

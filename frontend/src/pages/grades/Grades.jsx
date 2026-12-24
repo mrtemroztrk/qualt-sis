@@ -20,19 +20,25 @@ function StudentGrades({ termQuery }) {
         if (!sections.length) return <Empty>{t("No published grades are available for this term.")}</Empty>;
 
         return sections.map(item => (
-          <Card key={item.section.id ?? item.course.code} title={`${item.course.code} - ${item.course.name}`}>
-            <p className="muted">
-              {`${t("Section ")}${item.section.number} - ${item.instructor || t('Instructor not assigned')}`}
-            </p>
-            <p>
-              {`${t("Average: ")}${item.average ?? '-'}${t(" - Graded weight: ")}${item.graded_weight ?? 0}% - ` +
-                `${t("Earned: ")}${item.earned ?? '-'}`}
-            </p>
+          <Card key={item.section.id ?? item.course.code}>
+            <div className="panel-head">
+              <div>
+                <h2>{`${item.course.code} · ${item.course.name}`}</h2>
+                <p className="muted">
+                  {`${t("Section ")}${item.section.number} · ${item.instructor || t('Instructor not assigned')} · ` +
+                    `${t("Graded weight: ")}${Number(item.graded_weight ?? 0)}% · ${t("Earned: ")}${item.earned ?? '-'}`}
+                </p>
+              </div>
+              <div className="stat">
+                <small>{t("Average")}</small>
+                <strong>{item.average ?? '-'}</strong>
+              </div>
+            </div>
             <DataTable
               headers={[t('Component'), t('Weight'), t('Score'), t('Status')]}
               rows={item.components.map(component => [
                 component.name,
-                `${component.weight}%`,
+                `${Number(component.weight)}%`,
                 component.score == null ? t('Not graded') : `${component.score} / ${component.max_score}`,
                 component.is_published ? t('Published') : t('Pending')
               ])}
@@ -54,9 +60,10 @@ function TeachingGrades({ term, termQuery }) {
     <Paged
       key={term}
       path={'/api/courses/my-sections/' + termQuery}
+      itemsClassName="list"
       render={section => (
         <SectionCard section={section}>
-          <button type="button" className="primary" onClick={() => setSectionId(String(section.id))}>
+          <button type="button" className="primary" data-tour="manage-grades" onClick={() => setSectionId(String(section.id))}>
             {t("Manage grades")}
           </button>
         </SectionCard>

@@ -82,7 +82,8 @@ export default function Field({ field, value, onChange, error, disabled, require
   }
 
   return (
-    <label className={isCheckbox ? 'check' : 'field'}>
+    <label className={(isCheckbox ? 'check' : 'field') +
+      (field.wide || ['textarea', 'lines', 'ids', 'multi'].includes(field.type) ? ' wide' : '')}>
       {isCheckbox ? <>{input}<span>{t(field.label)}</span></> : <><span>{t(field.label)}</span>{input}</>}
       {field.help && <small className="help">{t(field.help)}</small>}
       <small className="field-error">{t(error)}</small>

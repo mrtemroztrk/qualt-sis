@@ -57,7 +57,7 @@ QUESTION: {message}"""
 DATA_MESSAGE = """MY OWN DATA, just looked up ({name}):
 {data}
 
-Answer from this data with the actual values, not with where to find them. If it holds an "error", tell me what it says in my language; if it is empty, say there is none yet.
+Answer from this data with the actual values, not with where to find them. If I ask for all of it (my schedule, my courses), list every line. If it holds an "error", tell me what it says in my language; if it is empty, say there is none yet.
 
 QUESTION: {message}"""
 
@@ -178,7 +178,10 @@ def route(user, message, history=()):
     ))
     tour = choice.tour if choice.wants_steps and choice.tour in available else None
     topics = [name for name in dict.fromkeys([choice.topic, choice.second_topic]) if name in TOPIC_HINTS]
-    if tour and available[tour]["topic"] not in topics:
+    if tour and available[tour]["topic"] in topics:
+        # The task is clear; a second topic would only mix other steps into the answer.
+        topics = [available[tour]["topic"]]
+    elif tour:
         # The two choices disagree: explain both topics and offer no tour.
         topics = [available[tour]["topic"], *topics[:1]]
         tour = None

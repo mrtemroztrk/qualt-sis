@@ -59,6 +59,45 @@ def current_term_id():
     return term.pk if term else None
 
 
+DAYS = {
+    "tr": ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"],
+    "en": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+}
+SCHEDULE_WORDS = {
+    "tr": {"title": "Haftalık dersler:", "clash": "Not: saatleri çakışan dersler: {}.", "retake": "tekrar dersi", "no_time": "Saati henüz belli olmayan dersler: {}",
+           "pending": "Formda onay bekleyen değişiklik var; bu, son onaylanan program."},
+    "en": {"title": "Classes of the week:", "clash": "Note: courses at overlapping times: {}.", "retake": "retake", "no_time": "Courses without a time yet: {}",
+           "pending": "The form has changes waiting for approval; this is the last approved schedule."},
+}
+
+
+def schedule_text(data, language="tr"):
+    """The timetable as one ready line per class.
+
+    From the raw JSON the 8B model mixed up days and called clashing courses cancelled.
+    """
+    words = SCHEDULE_WORDS[language]
+    lines, clashes = [words["title"]], set()
+    for day in data["days"]:
+        for slot in day["slots"]:
+            parts = [
+                f"{DAYS[language][day['weekday'] - 1]} {slot['start_time'][:5]}-{slot['end_time'][:5]}",
+                f"{slot['course']['code']} {slot['course']['name']}",
+                slot["room"], slot["instructor"],
+                words["retake"] if slot["is_retake"] else "",
+            ]
+            clashes.update([slot["course"]["code"], *slot["conflicts_with"]] if slot["conflicts_with"] else [])
+            lines.append("- " + ", ".join(part for part in parts if part))
+    # Kept to one note at the end: next to the classes it drew all the attention.
+    if clashes:
+        lines.append(words["clash"].format(", ".join(sorted(clashes))))
+    if data["unscheduled"]:
+        lines.append(words["no_time"].format(", ".join(data["unscheduled"])))
+    if data["has_pending_changes"]:
+        lines.append(words["pending"])
+    return "\n".join(lines)
+
+
 def build_tools(user, language="tr"):
     """The tools for one request, bound to the signed-in user and the language of their screen."""
 
@@ -92,7 +131,8 @@ def build_tools(user, language="tr"):
         term_id = term_id or current_term_id()
         if term_id is None:
             return as_text({"error": "No term has been created yet."})
-        return as_text(call_api(user, "/api/registration/schedule/", {"term": term_id}))
+        data = call_api(user, "/api/registration/schedule/", {"term": term_id})
+        return as_text(data) if "error" in data else schedule_text(data, language)
 
     def get_my_grades(term_id: int | None = None) -> str:
         """Students only: published grades and course averages. Leave term_id empty for every term."""

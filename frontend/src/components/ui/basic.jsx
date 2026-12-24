@@ -3,16 +3,26 @@ import { UNAVAILABLE } from '../../api/client.js';
 import { human } from '../../utils/format.js';
 
 /** White box with an optional title. */
-export function Card({ title, children, className = '' }) {
+export function Card({ title, children, className = '', tour }) {
   return (
-    <section className={('card ' + className).trim()}>
+    <section className={('card ' + className).trim()} data-tour={tour}>
       {title && <h2>{title}</h2>}
       {children}
     </section>
   );
 }
 
-export const Badge = ({ value }) => <span className="badge">{human(value)}</span>;
+const BADGE_TONES = {
+  APPROVED: 'success', PUBLISHED: 'success', ACTIVE: 'success', CONFIRMED: 'success', COMPLETED: 'success',
+  SUBMITTED: 'accent', PENDING: 'accent', WAITLISTED: 'accent', OPEN: 'accent',
+  RETURNED: 'danger', REJECTED: 'danger', CANCELLED: 'danger', ARCHIVED: '', INACTIVE: 'danger'
+};
+
+/** Status chip; known statuses get a colour (green done, blue waiting, red returned). */
+export const Badge = ({ value }) => {
+  const tone = BADGE_TONES[String(value).toUpperCase()];
+  return <span className={'badge' + (tone ? ' ' + tone : '')}>{human(value)}</span>;
+};
 
 export const Empty = ({ children = t('Nothing to show yet.') }) =>
   <p className="empty">{children}</p>;
@@ -29,25 +39,32 @@ export function ErrorBox({ error }) {
   return <p className="message" role="alert">{t(error.message || UNAVAILABLE)}</p>;
 }
 
-export function PageHead({ title, subtitle }) {
+export function PageHead({ title, subtitle, action }) {
   return (
     <div className="page-head">
-      <h1>{title}</h1>
-      {subtitle && <p className="muted">{subtitle}</p>}
+      <div>
+        <h1>{title}</h1>
+        {subtitle && <p className="muted">{subtitle}</p>}
+      </div>
+      {action && <div className="page-action">{action}</div>}
     </div>
   );
 }
 
 export const Row = ({ children }) => <div className="row">{children}</div>;
 
-/** Toggle buttons such as Official / Student community / My posts. */
-export function Tabs({ items, selected, onChange }) {
-  return (
-    <div className="row tabs">
+/** Toggle buttons such as Official / Student community / My posts.
+ *  `action` (optional) is shown at the right end of the tab row. */
+export function Tabs({ items, selected, onChange, action }) {
+  const tabs = (
+    <div className="row tabs" role="tablist">
       {items.map(([id, label]) => (
         <button
           key={id}
           type="button"
+          data-tour={'tab-' + id}
+          role="tab"
+          aria-selected={id === selected}
           aria-pressed={String(id === selected)}
           onClick={() => onChange(id)}
         >
@@ -55,6 +72,29 @@ export function Tabs({ items, selected, onChange }) {
         </button>
       ))}
     </div>
+  );
+  if (!action) return tabs;
+  return <div className="tabs-bar">{tabs}<div className="tabs-action">{action}</div></div>;
+}
+
+/**
+ * One line of a list: icon, title, a short meta line and actions on the right.
+ * Still a `.card` with an `h2` so guided tours keep finding it.
+ */
+export function ListRow({ icon, title, meta, extra, badges, children, className = '' }) {
+  return (
+    <section className={('card list-row ' + className).trim()}>
+      {icon && <span className="list-icon" aria-hidden="true">{icon}</span>}
+      <div className="list-main">
+        <div className="list-title">
+          <h2>{title}</h2>
+          {badges}
+        </div>
+        {meta && <p className="list-meta">{meta}</p>}
+        {extra}
+      </div>
+      {children && <div className="list-actions">{children}</div>}
+    </section>
   );
 }
 

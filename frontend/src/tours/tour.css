@@ -4,9 +4,9 @@
 }
 
 .tour-panel {
-  --accent: #11675f;
+  --accent: var(--primary);
   position: fixed;
-  z-index: 60;
+  z-index: 72;
   width: min(370px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow: auto;
@@ -21,7 +21,6 @@
   outline: none;
 }
 
-.dark-mode .tour-panel { --accent: #80ded3 }
 .tour-bar, .tour-actions { display: flex; align-items: center; gap: 6px }
 .tour-bar select {
   flex: 1;
@@ -52,7 +51,6 @@
 .tour-actions button { min-width: 94px; font-weight: 600; border-radius: 9px }
 .tour-panel.compact { width: auto; padding: 5px 8px 5px 14px }
 .compact .tour-bar button:first-child { font-size: 14px; color: var(--accent); font-weight: 600 }
-#content .tour-focus { outline: 3px solid #249f94; outline-offset: 5px; border-radius: 6px }
 /* Late API responses must not push the highlighted control off the screen. */
 html:has(.tour-panel:not(.compact)) { overflow-anchor: none }
 body:has(.tour-panel:not(.compact)) #content { padding-bottom: max(380px, 55dvh) }
@@ -63,3 +61,40 @@ body:has(.tour-panel:not(.compact)) #content { padding-bottom: max(380px, 55dvh)
   .tour-track { margin: 5px 0 10px }
   .tour-panel h2 { font-size: 18px }
 }
+
+/* The explanation sits next to the element (Spotlight.jsx sets left and top). */
+.tour-panel.beside { right: auto; bottom: auto; animation: tour-in .28s ease-out }
+@keyframes tour-in { from { opacity: 0; translate: 0 10px } to { opacity: 1; translate: 0 0 } }
+.tour-panel .tour-hint { margin: -8px 0 16px; font-size: 13px; font-weight: 600; color: var(--accent) }
+
+/* Everything but the element goes dark. It never takes clicks. */
+.tour-light, .tour-pointer { position: fixed; pointer-events: none; opacity: 0; transition: opacity .25s }
+.tour-light.on, .tour-pointer.on { opacity: 1 }
+.tour-light {
+  z-index: 70;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px var(--primary), 0 0 0 200vmax rgba(8, 12, 20, .58);
+}
+.tour-light[data-glide=true] {
+  transition: opacity .25s, left .42s cubic-bezier(.4, 0, .2, 1), top .42s cubic-bezier(.4, 0, .2, 1),
+    width .42s cubic-bezier(.4, 0, .2, 1), height .42s cubic-bezier(.4, 0, .2, 1);
+}
+.tour-pointer { z-index: 71; left: 0; top: 0; width: 0; height: 0 }
+.tour-pointer[data-glide=true] { transition: opacity .25s, transform .46s cubic-bezier(.3, 0, .2, 1) }
+.tour-pointer svg { position: absolute; left: -4px; top: -2px; filter: drop-shadow(0 2px 4px #0006); animation: tour-press 1.8s infinite }
+.tour-pointer span {
+  position: absolute; left: -20px; top: -20px; width: 40px; height: 40px;
+  border-radius: 50%; border: 3px solid var(--primary); background: color-mix(in srgb, var(--primary) 25%, transparent);
+  animation: tour-ring 1.8s infinite ease-out;
+}
+@keyframes tour-press { 0%, 30%, 55%, 100% { scale: 1 } 42% { scale: .82 } }
+@keyframes tour-ring { 0%, 40% { opacity: 0; scale: .3 } 50% { opacity: 1 } 100% { opacity: 0; scale: 1.25 } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-panel.beside, .tour-pointer svg, .tour-pointer span { animation: none }
+  .tour-light, .tour-pointer, .tour-light[data-glide=true], .tour-pointer[data-glide=true] { transition: none }
+}
+
+/* Room above an element that is scrolled to the top of the window. */
+body:has(.tour-light) #content * { scroll-margin-top: 28px }
+@media (max-width: 800px) { .tour-panel.top { bottom: auto; top: 12px } }

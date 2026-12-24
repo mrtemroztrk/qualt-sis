@@ -134,5 +134,5 @@ body.dark-mode { --teal:#88e0cf; --soft:#25374d; --bg:#121c2a; --surface:#1a2839
   #app .daily-hero h1, #app .daily-hero h2 { font-size:22px }
   .next-events { gap:9px }
   #app button { min-height:42px }
-  .tour-panel { z-index:60 }
+  .tour-panel { z-index:72 }
 }

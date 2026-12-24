@@ -1,7 +1,8 @@
 import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
-import { Badge, Card, PageHead } from '../../components/ui/basic.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { ListRow, PageHead } from '../../components/ui/basic.jsx';
 import { F, check, choice } from '../../components/forms/fields.js';
 import { all, request } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -58,26 +59,32 @@ export default function Feedback() {
 
   return (
     <>
-      <PageHead title={t("Private feedback")} subtitle={t("Conversations with instructors and department heads.")} />
+      <PageHead
+        title={t("Private feedback")}
+        subtitle={t("Conversations with instructors and department heads.")}
+        action={is('STUDENT') && (
+          <ActionButton className="primary" onClick={newFeedback}>
+            <span className="btn-icon"><Icon name="plus" size={16} />{t("New feedback")}</span>
+          </ActionButton>
+        )}
+      />
       <p className="notice">{audit()}</p>
-
-      {is('STUDENT') && (
-        <ActionButton className="primary" onClick={newFeedback}>{t("New feedback")}</ActionButton>
-      )}
 
       <Paged
         path="/api/feedback/items/"
+        itemsClassName="list"
         render={feedback => (
-          <Card title={feedback.title}>
-            <p className="muted">
-              {`${feedback.student.name} · ${human(feedback.audience)} · ${date(feedback.created_at)}`}
-            </p>
-            {feedback.deleted_at && <Badge value="Withdrawn · audit record" />}
-            <p className="copy">{feedback.body}</p>
+          <ListRow
+            icon={<Icon name="feedback" size={17} />}
+            title={feedback.title}
+            badges={feedback.deleted_at && <span className="badge danger">{t('Withdrawn · audit record')}</span>}
+            meta={`${feedback.student.name} · ${human(feedback.audience)} · ${date(feedback.created_at)}`}
+            extra={<p className="list-extra copy clamp">{feedback.body}</p>}
+          >
             <ActionButton onClick={() => openFeedbackDetail(dialog, feedback.id)}>
               {t("Open conversation")}
             </ActionButton>
-          </Card>
+          </ListRow>
         )}
       />
     </>

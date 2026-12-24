@@ -60,7 +60,9 @@ Students register for course sections, not courses, during the term's registrati
 @STUDENT If the form was returned: open [Course registration], read the advisor's note under [Your selection], change the courses and press [Submit to advisor] again. Do not start a new form.
 @STUDENT Remove a course from the form with the trash icon on its row.
 Rules: a seat is taken when a section is added. Limits are the quota, the term credit and ECTS limit (default 24 credits, 30 ECTS) and no time clashes. A mandatory course whose prerequisite is not passed is locked.
-Retakes (alttan ders): yes, a failed mandatory course from a lower class year must be on the form if it is open this term. It may clash with other hours and does not count toward the credit limit. If it is not open this term, it is not required now.
+Retake (alttan ders) means a mandatory course you failed in an earlier class year. Is it required? Yes, if the course is open this term. No, if it is not open this term.
+A retake may clash with other courses and does not count toward the credit limit.
+@STUDENT Your retakes are listed under [Retake courses] on the [Course registration] page.
 In add-drop, any change sends the form back to draft, so it needs a new approval. [Weekly schedule] shows the last approved form until then.
 @STUDENT For a full section, open [General] > [Automation Center] > [Waitlist]. Accept a seat before the deadline and submit the updated draft for approval.
 @STUDENT Track the form under [General] > [Automation Center] > [Registration status].
@@ -73,7 +75,7 @@ The advisor of a student is set by the ADMIN in [User accounts].""",
 Course average is the weighted average of the graded components (score divided by max score, times 100).
 @INSTRUCTOR,HEAD Only the section's own instructor can enter or change its grades.
 @INSTRUCTOR,HEAD Steps:
-@INSTRUCTOR,HEAD 1. Open [Course and term operations] > [Grades] and press [Manage grades] on the section.
+@INSTRUCTOR,HEAD 1. Open [Course and term operations] > [Grades] and press [Manage grades] on the section (şube).
 @INSTRUCTOR,HEAD 2. Press [Add component] and set name, type and weight (e.g. midterm 30, project 20, final 50).
 @INSTRUCTOR,HEAD 3. Press [Enter grades]. To use Excel instead, press the download icon ([Download template]), fill the file in and press [Import CSV].
 @INSTRUCTOR,HEAD 4. Press [Publish] so students can see the scores. Weights must total exactly 100 to publish.
@@ -85,12 +87,12 @@ How scores are calculated: exam scores give a score for each learning outcome (L
 @STUDENT Your PO scores are on [Academic] > [Learning outcomes]. The calculation behind each score is under [General] > [Automation Center] > [My progress].
 An outcome nothing has measured yet shows no score, not zero.
 @INSTRUCTOR,HEAD,ADMIN Who does what: HEAD defines POs, and the LOs, LO-to-PO links and exam-to-LO links of their department's mandatory courses. ADMIN can do all of this for every course. Instructors only link their own section's grading components to LOs.
-@INSTRUCTOR Link exams to LOs: [Academic] > [Learning outcomes] > press [Open outcome matrix] on the section > press the chain icon ([Edit component links]) on the exam's row, give weights and save.
+@INSTRUCTOR Link exams to LOs: [Academic] > [Learning outcomes] > press [Open outcome matrix] on the section (şube) > press the chain icon ([Edit component links]) on the exam's row, give weights and save.
 @HEAD,ADMIN The [Learning outcomes] page has three tabs: [Course outcomes], [Section matrices] and [Student profiles].
 @HEAD,ADMIN Create POs: [Academic] > [Program outcomes] > [Add outcome] (ADMIN also picks the department).
 @HEAD,ADMIN Create an LO: [Academic] > [Learning outcomes] > [Course outcomes] tab, choose the course, press [Open course], then [Add learning outcome]. ADMIN can narrow the list with [Course type] and [Department].
 @HEAD,ADMIN Link an LO to POs: press the chain icon ([Program outcome links]) on the LO's row, give a weight (1 to 100) and [Save links]. A mandatory course links only to its own department's POs.
-@HEAD,ADMIN Link exams to LOs: [Section matrices] tab, choose the term, press [Open managed matrix] on the section, then the chain icon ([Edit component links]) on the exam's row, give weights and save.
+@HEAD,ADMIN Link exams to existing LOs: [Academic] > [Learning outcomes] > [Section matrices] tab, choose the term, press [Open managed matrix] on the section (şube), then the chain icon ([Edit component links]) on the exam's row, give weights and save.
 @HEAD,ADMIN See a student's PO scores: [Student profiles] tab > [Open profile].
 @INSTRUCTOR,HEAD,ADMIN Grading components must exist first (instructors add them in [Grades]). [General] > [Automation Center] > [Section reports] has checks and downloads.""",
 
@@ -135,6 +137,7 @@ Only HEAD and ADMIN can manage courses, sections and term plans. Only the ADMIN 
 
     "not_in_app": """\
 Users never need files, code, a .env file, API keys, servers or a terminal. Everything is done on the app's pages in the browser.
+@STUDENT Grades are on [Course and term operations] > [Grades]. No file is needed to see them.
 Not in this app: attendance page, GPA or transcript, tuition or payments (ask the university, there is no page for it), email inbox, direct messages between students.
 The assistant only reads information. It cannot register you, change grades, book rooms or edit anything; the user does it on the page.
 @STUDENT To register for a course yourself: [Course and term operations] > [Course registration] > [Add course].""",

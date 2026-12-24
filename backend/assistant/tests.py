@@ -13,7 +13,7 @@ from assistant.app_guide import PAGES, TOPIC_HINTS, TOPICS, guide_text
 from assistant.agent import DATA_FOR_ROLE, answer, build_model, clean_reply, route, run_agent, system_prompt
 from assistant.evaluation import load_questions, tour_problem
 from assistant.labels import TURKISH
-from assistant.tools import NOT_ALLOWED, build_tools
+from assistant.tools import NOT_ALLOWED, build_tools, schedule_text
 from assistant.tours import TOURS
 from grades.tests.test_teaching import TeachingWorld
 
@@ -153,6 +153,27 @@ class AppGuideTests(TeachingWorld, TestCase):
         self.assertEqual(TURKISH, {label: screen.get(label) for label in TURKISH})
 
 
+class ScheduleTextTests(TestCase):
+    def test_each_class_is_one_plain_line(self):
+        def slot(code, clash=(), retake=False):
+            return {
+                "start_time": "09:00:00", "end_time": "12:00:00", "room": "B-101", "instructor": "Elif Şahin",
+                "course": {"code": code, "name": "Ders"}, "is_retake": retake, "conflicts_with": list(clash),
+            }
+        data = {
+            "days": [{"weekday": 1, "slots": [slot("CSE 301", ["CSE 101"]), slot("CSE 101", ["CSE 301"], True)]}],
+            "unscheduled": ["UNI 102"], "has_pending_changes": True,
+        }
+        lines = schedule_text(data).splitlines()
+        self.assertEqual(
+            lines[1], "- Pazartesi 09:00-12:00, CSE 301 Ders, B-101, Elif Şahin",
+        )
+        self.assertIn("tekrar dersi", lines[2])
+        self.assertEqual(lines[3], "Not: saatleri çakışan dersler: CSE 101, CSE 301.")
+        self.assertIn("UNI 102", lines[4])
+        self.assertIn("Monday 09:00-12:00", schedule_text(data, "en"))
+
+
 class CleanReplyTests(TestCase):
     def test_markdown_is_removed(self):
         text = "## Adımlar\n1. **Academic** > `Program outcomes`\n* Add outcome\n\n\n\nTamam."
@@ -214,6 +235,8 @@ class TourTests(TeachingWorld, TestCase):
 
     def test_a_tour_must_fit_the_topic(self):
         self.assertEqual(self.pick(self.student, "library_booking", topic="library")[0], "library_booking")
+        self.assertEqual(self.topics, ["library"])
+        self.pick(self.student, "library_booking", topic="library", second="grades")
         self.assertEqual(self.topics, ["library"])
         self.assertIsNone(self.pick(self.student, "library_booking", topic="grades")[0])
         self.assertEqual(self.topics, ["library", "grades"])

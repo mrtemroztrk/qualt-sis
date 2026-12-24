@@ -2,11 +2,12 @@ import { t, useLanguage } from '../../i18n/language.js';
 import ActionButton from '../../components/ui/ActionButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
 import TermGate from '../../components/academic/TermGate.jsx';
-import { Badge, Card, DataTable, PageHead } from '../../components/ui/basic.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { Badge, Card, DataTable, ListRow, PageHead } from '../../components/ui/basic.jsx';
 import { F } from '../../components/forms/fields.js';
 import { request } from '../../api/client.js';
 import { useDialog } from '../../context/DialogContext.jsx';
-import { human, itemNotes, person } from '../../utils/format.js';
+import { itemNotes, person } from '../../utils/format.js';
 
 function RegistrationForm({ registration }) {
   useLanguage();
@@ -21,9 +22,19 @@ function RegistrationForm({ registration }) {
   );
 
   return (
-    <Card title={person(registration.student)}>
-      <Badge value={registration.status} />
-      <p>{`${registration.counted_credit}${t(" counted credits · ")}${registration.counted_ects}${t(" counted ECTS")}`}</p>
+    <Card>
+      <div className="panel-head">
+        <div>
+          <div className="list-title"><h2>{person(registration.student)}</h2><Badge value={registration.status} /></div>
+          <p className="muted">{`${registration.counted_credit}${t(" counted credits · ")}${registration.counted_ects}${t(" counted ECTS")}`}</p>
+        </div>
+        {registration.status === 'SUBMITTED' && (
+          <div className="row">
+            <ActionButton className="primary" onClick={() => decide('approve')}>{t("Approve")}</ActionButton>
+            <ActionButton onClick={() => decide('return')}>{t("Return for changes")}</ActionButton>
+          </div>
+        )}
+      </div>
 
       <DataTable
         headers={[t('Course'), t('Section'), t('Notes')]}
@@ -35,13 +46,6 @@ function RegistrationForm({ registration }) {
       />
 
       {registration.advisor_note && <p className="notice">{registration.advisor_note}</p>}
-
-      {registration.status === 'SUBMITTED' && (
-        <div className="row">
-          <ActionButton onClick={() => decide('approve')}>{t("Approve")}</ActionButton>
-          <ActionButton onClick={() => decide('return')}>{t("Return for changes")}</ActionButton>
-        </div>
-      )}
     </Card>
   );
 }
@@ -57,13 +61,16 @@ export default function Advisor() {
             <Card title={t("Your advisees")}>
               <Paged
                 path={'/api/registration/advisor/students/' + termQuery}
+                itemsClassName="list"
                 render={student => (
-                  <Card title={person(student)}>
-                    <p>
-                      {`${student.student_no || '—'}${t(" · Year ")}${student.class_year ?? '—'} · ` +
-                        (student.registration ? human(student.registration.status) : t('Not started'))}
-                    </p>
-                  </Card>
+                  <ListRow
+                    icon={<Icon name="profile" size={17} />}
+                    title={person(student)}
+                    badges={student.registration
+                      ? <Badge value={student.registration.status} />
+                      : <span className="badge">{t('Not started')}</span>}
+                    meta={`${student.student_no || '—'}${t(" · Year ")}${student.class_year ?? '—'}`}
+                  />
                 )}
               />
             </Card>
@@ -71,6 +78,7 @@ export default function Advisor() {
             <Card title={t("Registration forms")}>
               <Paged
                 path={'/api/registration/advisor/' + termQuery}
+                itemsClassName="stack"
                 render={registration => <RegistrationForm registration={registration} />}
               />
             </Card>

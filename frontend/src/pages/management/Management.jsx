@@ -3,7 +3,9 @@ import ActionButton from '../../components/ui/ActionButton.jsx';
 import Loading from '../../components/ui/Loading.jsx';
 import Paged from '../../components/ui/Paged.jsx';
 import { openRoster } from '../../components/academic/Roster.jsx';
-import { Card, PageHead, Tabs } from '../../components/ui/basic.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { ListRow, PageHead, Tabs } from '../../components/ui/basic.jsx';
 import {
   F, check, choice, departmentOptions, idList, num, opt, termOptions
 } from '../../components/forms/fields.js';
@@ -12,7 +14,7 @@ import { useAppState, useRemembered } from '../../context/AppStateContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
 import useLoad from '../../hooks/useLoad.js';
-import { date, human, termLabel } from '../../utils/format.js';
+import { date, human, person, termLabel } from '../../utils/format.js';
 
 const courseFields = () => [
   F('code', t('Course code')),
@@ -45,40 +47,48 @@ const departmentFields = () => [
   check('is_active', t('Active'), true)
 ];
 
-function CoursesTab() {
+const kindBadge = kind => (
+  <span className={'badge' + (kind === 'MANDATORY' ? ' accent' : '')}>{human(kind)}</span>
+);
+const inactiveBadge = active => !active && <span className="badge danger">{t('Inactive')}</span>;
+const addLabel = label => <span className="btn-icon"><Icon name="plus" size={16} />{label}</span>;
+
+function CoursesTab({ tabs }) {
   useLanguage();
   const { editor } = useDialog();
 
   return (
     <>
-      <ActionButton
-        className="primary"
-        onClick={() => editor(t('New course'), courseFields(), {},
-          values => request('/api/courses/manage/courses/', 'POST', values))}
-      >
-        {t("Add course")}
-      </ActionButton>
+      <Tabs {...tabs} action={(
+        <ActionButton
+          className="primary"
+          onClick={() => editor(t('New course'), courseFields(), {},
+            values => request('/api/courses/manage/courses/', 'POST', values))}
+        >
+          {addLabel(t("Add course"))}
+        </ActionButton>
+      )} />
 
       <Paged
         path="/api/courses/manage/courses/"
+        itemsClassName="list"
         render={course => (
-          <Card title={course.code + ' · ' + course.name}>
-            <p className="muted">
-              {`${t("Record ")}${course.id} · ${human(course.kind)} · ${course.credit}${t(" credits · ")}` +
-                `${course.ects}${t(" ECTS · ")}` + (course.is_active ? t('Active') : t('Inactive'))}
-            </p>
-            <ActionButton onClick={() => editor(t('Edit course'), courseFields(), course,
-              values => request(`/api/courses/manage/courses/${course.id}/`, 'PATCH', values))}>
-              {t("Edit course")}
-            </ActionButton>
-          </Card>
+          <ListRow
+            icon={<Icon name="book" size={17} />}
+            title={course.code + ' · ' + course.name}
+            badges={<>{kindBadge(course.kind)}{inactiveBadge(course.is_active)}</>}
+            meta={`${course.credit}${t(" credits · ")}${course.ects}${t(" ECTS")} · #${course.id}`}
+          >
+            <IconButton icon="edit" label={t("Edit course")} onClick={() => editor(t('Edit course'), courseFields(), course,
+              values => request(`/api/courses/manage/courses/${course.id}/`, 'PATCH', values))} />
+          </ListRow>
         )}
       />
     </>
   );
 }
 
-function SectionsTab({ termName }) {
+function SectionsTab({ tabs, termName }) {
   useLanguage();
   const dialog = useDialog();
   const { ensureTerms } = useAppState();
@@ -113,55 +123,71 @@ function SectionsTab({ termName }) {
 
   return (
     <>
-      <ActionButton className="primary" onClick={() => sectionEditor()}>{t("Add section")}</ActionButton>
+      <Tabs {...tabs} action={(
+        <ActionButton className="primary" onClick={() => sectionEditor()}>{addLabel(t("Add section"))}</ActionButton>
+      )} />
 
       <Paged
         path="/api/courses/manage/sections/"
-        render={section => (
-          <Card title={`${t("Section ")}${section.number}${t(" · Course record ")}${section.course}`}>
-            <p>
-              {`${termName(section.term)} · ${section.seats_taken}/${section.quota}${t(" seats taken · ")}` +
-                `${t("Record ")}${section.id}`}
-            </p>
-            <div className="row">
-              <ActionButton onClick={() => sectionEditor(section)}>{t("Edit")}</ActionButton>
-              <ActionButton onClick={() => openRoster(
+        itemsClassName="list"
+        render={section => {
+          const course = section.course_detail;
+          return (
+            <ListRow
+              icon={<Icon name="layers" size={17} />}
+              title={course
+                ? `${course.code} · ${course.name}`
+                : `${t("Section ")}${section.number}${t(" · Course record ")}${section.course}`}
+              badges={<span className="badge">{`${t("Section ")}${section.number}`}</span>}
+              meta={[
+                termName(section.term),
+                person(section.instructor_detail) || null,
+                `${section.seats_taken}/${section.quota}${t(" seats taken")}`,
+                `#${section.id}`
+              ].filter(Boolean).join(' · ')}
+            >
+              <IconButton icon="users" label={t("View students")} onClick={() => openRoster(
                 dialog,
                 `/api/courses/manage/sections/${section.id}/students/`,
                 t('Section ') + section.number
-              )}>
-                {t("View students")}
-              </ActionButton>
-              <ActionButton
-                className="danger"
+              )} />
+              <IconButton icon="edit" label={t("Edit section")} onClick={() => sectionEditor(section)} />
+              <IconButton
+                icon="trash"
+                danger
+                label={t("Delete section")}
                 onClick={() => dialog.confirmAction(
                   t('Delete section?'),
                   t('Only sections without registered students can be deleted.'),
                   () => request(`/api/courses/manage/sections/${section.id}/`, 'DELETE')
                 )}
-              >
-                {t("Delete")}
-              </ActionButton>
-            </div>
-          </Card>
-        )}
+              />
+            </ListRow>
+          );
+        }}
       />
     </>
   );
 }
 
-function PlansTab({ termName }) {
+function PlansTab({ tabs, termName }) {
   useLanguage();
   const { editor, confirmAction } = useDialog();
   const { user, is } = useAuth();
-  const { ensureTerms, loadDepartments } = useAppState();
+  const { ensureTerms, loadDepartments, departments } = useAppState();
+  useLoad(loadDepartments, []);
+
+  const departmentName = id => {
+    const department = (departments || []).find(row => row.id === Number(id));
+    return department ? `${department.code} · ${department.name}` : `${t("Department record ")}${id}`;
+  };
 
   const planEditor = async (data = {}) => {
     const terms = await ensureTerms();
-    const departments = await loadDepartments();
+    const loaded = await loadDepartments();
 
     const fields = [
-      choice('department', t('Department'), departmentOptions(departments), {
+      choice('department', t('Department'), departmentOptions(loaded), {
         numeric: true,
         required: is('ADMIN')
       }),
@@ -192,36 +218,45 @@ function PlansTab({ termName }) {
 
   return (
     <>
-      <ActionButton className="primary" onClick={() => planEditor()}>{t("Add term plan")}</ActionButton>
+      <Tabs {...tabs} action={(
+        <ActionButton className="primary" onClick={() => planEditor()}>{addLabel(t("Add term plan"))}</ActionButton>
+      )} />
 
       <Paged
         path="/api/courses/manage/plans/"
+        itemsClassName="list"
         render={plan => (
-          <Card title={`${termName(plan.term)}${t(" · Year ")}${plan.class_year}`}>
-            <p>{`${t("Department record ")}${plan.department} · ${plan.elective_count}${t(" required electives")}`}</p>
-            <p>{t('Mandatory: ') + (plan.mandatory_courses.map(course => course.code).join(', ') || t('None'))}</p>
-            <p>{t('Electives: ') + (plan.elective_options.map(course => course.code).join(', ') || t('None'))}</p>
-            <div className="row">
-              <ActionButton onClick={() => planEditor(plan)}>{t("Edit plan")}</ActionButton>
-              <ActionButton
-                className="danger"
-                onClick={() => confirmAction(
-                  t('Delete term plan?'),
-                  t('Students will no longer be able to register using this plan.'),
-                  () => request(`/api/courses/manage/plans/${plan.id}/`, 'DELETE')
-                )}
-              >
-                {t("Delete plan")}
-              </ActionButton>
-            </div>
-          </Card>
+          <ListRow
+            icon={<Icon name="calendar" size={17} />}
+            title={`${termName(plan.term)}${t(" · Year ")}${plan.class_year}`}
+            meta={`${departmentName(plan.department)} · ${plan.elective_count}${t(" required electives")}`}
+            extra={(
+              <p className="list-extra">
+                {t('Mandatory: ') + (plan.mandatory_courses.map(course => course.code).join(', ') || t('None'))}
+                <br />
+                {t('Electives: ') + (plan.elective_options.map(course => course.code).join(', ') || t('None'))}
+              </p>
+            )}
+          >
+            <IconButton icon="edit" label={t("Edit plan")} onClick={() => planEditor(plan)} />
+            <IconButton
+              icon="trash"
+              danger
+              label={t("Delete plan")}
+              onClick={() => confirmAction(
+                t('Delete term plan?'),
+                t('Students will no longer be able to register using this plan.'),
+                () => request(`/api/courses/manage/plans/${plan.id}/`, 'DELETE')
+              )}
+            />
+          </ListRow>
         )}
       />
     </>
   );
 }
 
-function TermsTab() {
+function TermsTab({ tabs }) {
   useLanguage();
   const { editor } = useDialog();
   const { resetTerms } = useAppState();
@@ -234,63 +269,76 @@ function TermsTab() {
 
   return (
     <>
-      <ActionButton
-        className="primary"
-        onClick={() => editor(t('New academic term'), termFields(), {}, saveTerm('/api/courses/terms/', 'POST'))}
-      >
-        {t("Add term")}
-      </ActionButton>
+      <Tabs {...tabs} action={(
+        <ActionButton
+          className="primary"
+          onClick={() => editor(t('New academic term'), termFields(), {}, saveTerm('/api/courses/terms/', 'POST'))}
+        >
+          {addLabel(t("Add term"))}
+        </ActionButton>
+      )} />
 
       <Paged
         path="/api/courses/terms/"
+        itemsClassName="list"
         render={term => (
-          <Card title={termLabel(term)}>
-            {term.teaching_start && <p>{t("Teaching dates ·")} {term.teaching_start} – {term.teaching_end}</p>}
-            <p>{`${t("Registration: ")}${date(term.registration_start)} – ${date(term.registration_end)}`}</p>
-            <p>{`${t("Add/drop: ")}${date(term.add_drop_start)} – ${date(term.add_drop_end)}`}</p>
-            <p className="muted">{`${term.max_credit}${t(" credits · ")}${term.max_ects}${t(" ECTS maximum")}`}</p>
-            <ActionButton onClick={() => editor(
+          <ListRow
+            icon={<Icon name="calendar" size={17} />}
+            title={termLabel(term)}
+            meta={[
+              term.teaching_start && `${t("Teaching dates ·")} ${term.teaching_start} – ${term.teaching_end}`,
+              `${term.max_credit}${t(" credits · ")}${term.max_ects}${t(" ECTS maximum")}`
+            ].filter(Boolean).join(' · ')}
+            extra={(
+              <p className="list-extra">
+                {`${t("Registration: ")}${date(term.registration_start)} – ${date(term.registration_end)}`}
+                <br />
+                {`${t("Add/drop: ")}${date(term.add_drop_start)} – ${date(term.add_drop_end)}`}
+              </p>
+            )}
+          >
+            <IconButton icon="edit" label={t("Edit term")} onClick={() => editor(
               t('Edit academic term'),
               termFields(),
               term,
               saveTerm(`/api/courses/terms/${term.id}/`, 'PATCH')
-            )}>
-              {t("Edit term")}
-            </ActionButton>
-          </Card>
+            )} />
+          </ListRow>
         )}
       />
     </>
   );
 }
 
-function DepartmentsTab() {
+function DepartmentsTab({ tabs }) {
   useLanguage();
   const { editor } = useDialog();
 
   return (
     <>
-      <ActionButton
-        className="primary"
-        onClick={() => editor(t('New department'), departmentFields(), {},
-          values => request('/api/departments/', 'POST', values))}
-      >
-        {t("Add department")}
-      </ActionButton>
+      <Tabs {...tabs} action={(
+        <ActionButton
+          className="primary"
+          onClick={() => editor(t('New department'), departmentFields(), {},
+            values => request('/api/departments/', 'POST', values))}
+        >
+          {addLabel(t("Add department"))}
+        </ActionButton>
+      )} />
 
       <Paged
         path="/api/departments/"
+        itemsClassName="list"
         render={department => (
-          <Card title={department.code + ' · ' + department.name}>
-            <p className="muted">
-              {`${department.language}${t(" · Record ")}${department.id} · ` +
-                (department.is_active ? t('Active') : t('Inactive'))}
-            </p>
-            <ActionButton onClick={() => editor(t('Edit department'), departmentFields(), department,
-              values => request(`/api/departments/${department.id}/`, 'PATCH', values))}>
-              {t("Edit")}
-            </ActionButton>
-          </Card>
+          <ListRow
+            icon={<Icon name="building" size={17} />}
+            title={department.code + ' · ' + department.name}
+            badges={inactiveBadge(department.is_active)}
+            meta={`${department.language} · #${department.id}`}
+          >
+            <IconButton icon="edit" label={t("Edit department")} onClick={() => editor(t('Edit department'), departmentFields(), department,
+              values => request(`/api/departments/${department.id}/`, 'PATCH', values))} />
+          </ListRow>
         )}
       />
     </>
@@ -306,6 +354,8 @@ export default function Management() {
 
   const items = [['courses', t('Courses')], ['sections', t('Sections')], ['plans', t('Term plans')]];
   if (is('ADMIN')) items.push(['terms', t('Terms')], ['departments', t('Departments')]);
+
+  const tabs = { items, selected: tab, onChange: setTab };
 
   const termName = id => {
     const term = terms.find(item => item.id === Number(id));
@@ -324,12 +374,11 @@ export default function Management() {
       <Loading state={state}>
         {() => (
           <>
-            <Tabs items={items} selected={tab} onChange={setTab} />
-            {tab === 'courses' && <CoursesTab />}
-            {tab === 'sections' && <SectionsTab termName={termName} />}
-            {tab === 'plans' && <PlansTab termName={termName} />}
-            {tab === 'terms' && <TermsTab />}
-            {tab === 'departments' && <DepartmentsTab />}
+            {tab === 'courses' && <CoursesTab tabs={tabs} />}
+            {tab === 'sections' && <SectionsTab tabs={tabs} termName={termName} />}
+            {tab === 'plans' && <PlansTab tabs={tabs} termName={termName} />}
+            {tab === 'terms' && <TermsTab tabs={tabs} />}
+            {tab === 'departments' && <DepartmentsTab tabs={tabs} />}
           </>
         )}
       </Loading>
