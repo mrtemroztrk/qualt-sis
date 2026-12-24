@@ -59,12 +59,20 @@ def current_term_id():
     return term.pk if term else None
 
 
-def build_tools(user):
-    """The tools for one request, bound to the signed-in user."""
+def build_tools(user, language="tr"):
+    """The tools for one request, bound to the signed-in user and the language of their screen."""
 
     def get_my_profile() -> str:
         """The signed-in user's own account: name, email, role, department, advisor and class year."""
-        return as_text(call_api(user, "/api/auth/me/"))
+        data = call_api(user, "/api/auth/me/")
+        if "error" not in data:
+            # The API gives record numbers; the user knows these by name.
+            data = {
+                **data,
+                "department": user.department.name if user.department else None,
+                "advisor": (user.advisor.get_full_name() or user.advisor.email) if user.advisor else None,
+            }
+        return as_text(data)
 
     def list_announcements(channel: str = "official") -> str:
         """Latest published announcements.
@@ -106,10 +114,10 @@ def build_tools(user):
         """How the QUALT app works. Call it before answering any how/where/can-I question about the app.
 
         topic: one of "pages", "account", "registration", "grades", "outcomes",
-        "library", "announcements", "feedback", "management", "not_in_app".
+        "library", "announcements", "feedback", "management", "automation_center", "not_in_app".
         The topics contain click-by-click steps with the exact menu and button names.
         """
-        return guide_text(topic, user.role)
+        return guide_text(topic, user.role, language)
 
     functions = (
         get_app_guide,

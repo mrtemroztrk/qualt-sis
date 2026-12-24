@@ -139,6 +139,33 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         return attrs
 
 
+def create_account(validated_data):
+    """Create a user with a generated temporary password (kept on user.temporary_password)."""
+    temporary_password = secrets.token_urlsafe(9)
+    user = User.objects.create_user(
+        username=validated_data["email"],
+        password=temporary_password,
+        **validated_data,
+    )
+    user.temporary_password = temporary_password
+    return user
+
+
+def send_account_email(user):
+    send_mail(
+        subject="Your OBS account has been created",
+        message=(
+            f"Hello {user.first_name},\n\n"
+            f"An account has been created for you.\n"
+            f"Email: {user.email}\n"
+            f"Temporary password: {user.temporary_password}\n\n"
+            f"You will be asked to change your password on first login."
+        ),
+        from_email=None,
+        recipient_list=[user.email],
+    )
+
+
 class UserCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -161,28 +188,8 @@ class UserCreateSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        temporary_password = secrets.token_urlsafe(9)
-
-        user = User.objects.create_user(
-            username=validated_data["email"],
-            password=temporary_password,
-            **validated_data,
-        )
-
-        send_mail(
-            subject="Your OBS account has been created",
-            message=(
-                f"Hello {user.first_name},\n\n"
-                f"An account has been created for you.\n"
-                f"Email: {user.email}\n"
-                f"Temporary password: {temporary_password}\n\n"
-                f"You will be asked to change your password on first login."
-            ),
-            from_email=None,
-            recipient_list=[user.email],
-        )
-
-        user.temporary_password = temporary_password
+        user = create_account(validated_data)
+        send_account_email(user)
         return user
 
     def to_representation(self, instance):

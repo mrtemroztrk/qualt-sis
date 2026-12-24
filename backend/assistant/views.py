@@ -13,7 +13,7 @@ UNAVAILABLE = "The assistant is not available right now. Please try again later.
 
 
 class AssistantChatView(APIView):
-    """POST {message, history: [{role, content}, ...]} -> {reply, tour}.
+    """POST {message, history: [{role, content}, ...], language: "tr"|"en"} -> {reply, tour}.
 
     `tour` is the id of a guided tour the frontend can offer (see tours.py), or null.
 
@@ -27,6 +27,7 @@ class AssistantChatView(APIView):
         try:
             result = agent.run_agent(
                 request.user, payload.validated_data["message"], payload.validated_data["history"],
+                language=payload.validated_data["language"],
             )
         except Exception:
             # Ollama not running, model not pulled, timeout, ...

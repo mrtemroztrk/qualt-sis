@@ -12,8 +12,8 @@ AssistantWidget.jsx -> POST /api/assistant/chat/ -> agent.run_agent()
                                                      -> tools.py -> existing /api/... views
 ```
 
-- `views.py`: `POST /api/assistant/chat/` with `{"message": "...", "history": [{"role": "user"|"assistant", "content": "..."}]}`
-  returns `{"reply": "..."}`. Signed-in users whose password is changed only. Chats are not stored;
+- `views.py`: `POST /api/assistant/chat/` with `{"message": "...", "history": [{"role": "user"|"assistant", "content": "..."}], "language": "tr"|"en"}`
+  returns `{"reply": "...", "tour": "..."|null}`. Signed-in users whose password is changed only. Chats are not stored;
   the frontend sends the last 10 turns each time. If Ollama is down the endpoint returns 503.
 - `agent.py`: builds the LangChain agent (`create_agent`) with `ChatOllama` and the system prompt.
   The prompt limits the bot to QUALT, tells it to correct wrong assumptions instead of going along
@@ -22,7 +22,8 @@ AssistantWidget.jsx -> POST /api/assistant/chat/ -> agent.run_agent()
   silently cut the rules off the start of the prompt.
 - `app_guide.py`: what the bot knows about the app. `PAGES` mirrors `frontend/src/navigation.js`;
   `TOPICS` are short facts and click-by-click steps with the exact menu and button names, plus
-  `not_in_app` (things QUALT does not have). Write them as plain text: the chat shows no Markdown.
+  `not_in_app` (things QUALT does not have). Menu and button names are written as
+  `[English label]`; `labels.py` holds their Turkish names, so the bot uses the names on the user's screen. Write them as plain text: the chat shows no Markdown.
   **Update it when a page or rule changes**, or the bot will give outdated answers.
 - `tools.py`: read-only tools. Each one calls an existing API view **as the signed-in user**, so the
   normal permission classes decide what the assistant may see. A student asking for another
@@ -54,25 +55,28 @@ The `ollama` service uses the NVIDIA GPU. On a machine without one, delete its
 
 ## Guided tours
 
-For some how-to questions the bot also offers a "Show me step by step" button. The tour
-then highlights one element at a time and moves on when the user clicks it.
+For some how-to questions the bot also offers a button that starts a guided tour.
 
 - `tours.py`: tour ids, the roles that may take each one and the description the model reads.
-- `agent.pick_tour()`: a separate small call next to the answer. A JSON schema limits the model's
-  output to `wants_steps` (true/false) and one of the user's tour ids or "none", so it cannot skip
-  the choice or invent a tour. The API returns the result as `tour`. (An optional tool for this
-  was tried first; the 8B model rarely called it.)
-- `frontend/src/tours/tours.js`: the steps. Each step points at an element marked
-  `data-tour="..."` and moves on with `click`, `next` (Next button) or `dialog` (when the
-  dialog it opened closes). A test checks that both files list the same tours and roles.
-- `frontend/src/tours/TourContext.jsx`: draws the highlight and the explanation box.
+- `agent.route()`: a small call made before the answer. A JSON schema limits the model's output to
+  the known guide topics and the user's tour ids, so it cannot skip the choice or invent one. The
+  chosen topics of `app_guide.py` (only the lines for the user's role) and, when the user asks for
+  their own data, the result of that tool are put next to the question. Left to look things up itself, the
+  8B model often made rules up. The tour is returned by the API as `tour`.
+- `frontend/src/tours/tours.js`: the steps, with the options explained at the top of the file.
+- `frontend/src/tours/Spotlight.jsx`: darkens the page around the step's element, moves the pointer
+  to it and places the text beside it. It never presses anything.
+- `frontend/src/tours/TourProvider.jsx`: moves between steps, pages and forms.
+- `frontend/src/tours/english.js`: the English texts, looked up by the Turkish step title.
 
-To add a tour: mark the elements with `data-tour`, add the steps to `tours.js`, add the id,
-roles and description to `tours.py`, and add a question for it to `evals/questions.json`.
+To add a tour: mark the elements with `tour="..."` (components) or `data-tour="..."` (plain
+elements), add the steps to `tours.js` and `english.js`, add the id, roles and description to
+`tours.py`, and add a question for it to `evals/questions.json`. Tests check that both lists hold
+the same tours and that every marked element exists.
 
 ## Testing the answers
 
-`evals/questions.json` holds 22 test questions: app how-tos, the user's own data, off-topic
+`evals/questions.json` holds 28 test questions: app how-tos, the user's own data, off-topic
 questions, wrong assumptions (e.g. "I need a .env file to see my grades") and action requests,
 each with the expected behaviour. A judge (the same Qwen model, with thinking on) grades each answer.
 

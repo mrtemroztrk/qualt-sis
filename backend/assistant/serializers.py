@@ -12,6 +12,8 @@ class TurnSerializer(serializers.Serializer):
 class ChatSerializer(serializers.Serializer):
     message = serializers.CharField(max_length=2000, trim_whitespace=True)
     history = TurnSerializer(many=True, required=False, default=list)
+    # Language of the user's screen, so menu and button names match what they see.
+    language = serializers.ChoiceField(choices=["tr", "en"], required=False, default="tr")
 
     def validate_history(self, value):
         return value[-MAX_HISTORY:]

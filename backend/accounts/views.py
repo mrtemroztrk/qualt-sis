@@ -13,6 +13,11 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
 
+from django.db import IntegrityError
+from django.http import HttpResponse
+from rest_framework.parsers import MultiPartParser
+
+from . import bulk_import
 from .permissions import IsAdmin
 from .serializers import (
     ChangePasswordSerializer,
@@ -119,3 +124,57 @@ class UserAssignmentView(generics.RetrieveUpdateAPIView):
     serializer_class = UserAssignmentSerializer
     queryset = User.objects.all()
     http_method_names = ["get", "patch", "head", "options"]
+
+
+class BulkUserImportView(APIView):
+    """POST multipart `file` (.xlsx or .csv): check every row; with `apply=true` also create them.
+
+    Without `apply` nothing is saved: the answer lists each row and its problems.
+    With `apply=true` the accounts are created only if every row is valid (else 400).
+    The 201 answer adds each new account's id and temporary password, as the single
+    account form shows it; the same password is also emailed to the user.
+    """
+
+    permission_classes = [IsAdmin]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        upload = request.FILES.get("file")
+        if upload is None:
+            return Response({"detail": "Choose an Excel or CSV file."}, status=status.HTTP_400_BAD_REQUEST)
+        apply = str(request.data.get("apply", "")).lower() in ("1", "true", "yes")
+        try:
+            rows = bulk_import.check_rows(bulk_import.read_rows(upload))
+        except bulk_import.BulkImportError as error:
+            return Response({"detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not apply:
+            return Response(bulk_import.summary(rows))
+        if any(not row.ok for row in rows):
+            return Response(
+                {**bulk_import.summary(rows), "detail": "No account was created. Fix the rows with problems."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            users = bulk_import.create_users(rows)
+        except IntegrityError:
+            # Another account with one of these emails or student numbers appeared since the check.
+            return Response(
+                {"detail": "No account was created: the data changed meanwhile. Check the file again."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(bulk_import.summary(rows, users), status=status.HTTP_201_CREATED)
+
+
+class BulkUserTemplateView(APIView):
+    """GET an .xlsx template with the columns, examples and the department codes."""
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        response = HttpResponse(
+            bulk_import.template_workbook(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = 'attachment; filename="accounts-template.xlsx"'
+        return response

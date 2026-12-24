@@ -9,8 +9,10 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from assistant.agent import clean_reply, pick_tour, run_agent, system_prompt
+from assistant.app_guide import PAGES, TOPIC_HINTS, TOPICS, guide_text
+from assistant.agent import DATA_FOR_ROLE, answer, build_model, clean_reply, route, run_agent, system_prompt
 from assistant.evaluation import load_questions, tour_problem
+from assistant.labels import TURKISH
 from assistant.tools import NOT_ALLOWED, build_tools
 from assistant.tours import TOURS
 from grades.tests.test_teaching import TeachingWorld
@@ -31,6 +33,7 @@ class AssistantToolTests(TeachingWorld, TestCase):
     def test_profile_is_the_signed_in_user(self):
         data = json.loads(tool(self.student, "get_my_profile").invoke({}))
         self.assertEqual(data["email"], self.student.email)
+        self.assertEqual(data["advisor"], self.student.advisor.get_full_name() or self.student.advisor.email)
 
     def test_student_reads_their_grades(self):
         data = json.loads(tool(self.student, "get_my_grades").invoke({}))
@@ -64,6 +67,14 @@ class AssistantChatTests(TeachingWorld, TestCase):
         user, message, sent_history = run_agent.call_args.args
         self.assertEqual((user, message), (self.student, "Selam"))
         self.assertEqual(len(sent_history), 10)
+        self.assertEqual(run_agent.call_args.kwargs, {"language": "tr"})
+
+    @patch("assistant.agent.run_agent", return_value={"reply": "Hi!", "tour": None})
+    def test_the_screen_language_reaches_the_agent(self, run_agent):
+        self.client.post(CHAT, {"message": "Hi", "language": "en"}, format="json")
+        self.assertEqual(run_agent.call_args.kwargs, {"language": "en"})
+        response = self.client.post(CHAT, {"message": "Hi", "language": "de"}, format="json")
+        self.assertEqual(response.status_code, 400)
 
     @patch("assistant.agent.run_agent", side_effect=ConnectionError("ollama down"))
     def test_model_errors_return_service_unavailable(self, _):
@@ -91,8 +102,8 @@ class AppGuideTests(TeachingWorld, TestCase):
         self.build_grading_world()
 
     def test_pages_follow_the_role(self):
-        student_pages = tool(self.student, "get_app_guide").invoke({"topic": "pages"})
-        admin_pages = tool(self.admin, "get_app_guide").invoke({"topic": "pages"})
+        student_pages = guide_text("pages", "STUDENT", "en")
+        admin_pages = guide_text("pages", "ADMIN", "en")
         self.assertIn("Course registration", student_pages)
         self.assertNotIn("User accounts", student_pages)
         self.assertIn("User accounts", admin_pages)
@@ -105,10 +116,41 @@ class AppGuideTests(TeachingWorld, TestCase):
         self.assertIn("Choose one of", guide.invoke({"topic": "exams"}))
 
     def test_system_prompt_lists_the_users_pages(self):
-        prompt = system_prompt(self.advisor)
-        self.assertIn("Role: INSTRUCTOR", prompt)
+        self.assertIn("Role: INSTRUCTOR", system_prompt(self.advisor, "en"))
+        with patch("assistant.agent.build_model"), patch("assistant.agent.create_agent") as create:
+            create.return_value.invoke.return_value = {"messages": [SimpleNamespace(text="Hi.")]}
+            answer(self.advisor, "Hi", language="en")
+        prompt = create.call_args.kwargs["system_prompt"]
         self.assertIn("Advisor review", prompt)
         self.assertNotIn("Library management", prompt)
+
+    def test_names_follow_the_screen_language(self):
+        guide = tool(self.student, "get_app_guide").invoke({"topic": "registration"})
+        self.assertIn("Danışmana gönder", guide)
+        self.assertNotIn("Submit to advisor", guide)
+        self.assertIn("Submit to advisor", guide_text("registration", "STUDENT", "en"))
+        self.assertIn("Danışman onayı", guide_text("pages", "INSTRUCTOR"))
+
+    def test_the_guide_leaves_out_other_roles_steps(self):
+        student = guide_text("registration", "STUDENT", "en")
+        advisor = guide_text("registration", "INSTRUCTOR", "en")
+        self.assertIn("Submit to advisor", student)
+        self.assertNotIn("Return for changes", student)
+        self.assertIn("Return for changes", advisor)
+        self.assertNotIn("Manage grades", guide_text("grades", "STUDENT", "en"))
+        for topic in TOPICS:
+            for role in ("STUDENT", "INSTRUCTOR", "HEAD", "ADMIN"):
+                self.assertNotIn("@", guide_text(topic, role))
+
+    def test_every_label_has_its_turkish_name(self):
+        texts = [*TOPICS.values(), *(" ".join(page[:2] + page[3:]) for page in PAGES)]
+        used = {label for text in texts for label in re.findall(r"\[([^\]]+)\]", text)}
+        self.assertEqual(used, set(TURKISH))
+        file = settings.BASE_DIR.parent / "frontend" / "src" / "i18n" / "tr.json"
+        if not file.exists():
+            self.skipTest("frontend is not next to the backend here")
+        screen = json.loads(file.read_text(encoding="utf-8"))
+        self.assertEqual(TURKISH, {label: screen.get(label) for label in TURKISH})
 
 
 class CleanReplyTests(TestCase):
@@ -141,23 +183,23 @@ class EvaluationTests(TeachingWorld, TestCase):
 
 
 class TourTests(TeachingWorld, TestCase):
-    """The tour is picked by a separate call limited to the user's tour ids."""
+    """The guide topics and the tour come from a separate call limited to known choices."""
 
     def setUp(self):
         self.build_grading_world()
 
-    def pick(self, user, answer, wants_steps=True):
+    def pick(self, user, answer, wants_steps=True, topic="library", second="none", data="none",
+             message="Yapmak istiyorum"):
         with patch("assistant.agent.build_model") as build:
             model = build.return_value.model_copy.return_value
             model.with_structured_output.return_value.invoke.return_value = SimpleNamespace(
-                wants_steps=wants_steps, tour=answer,
+                wants_steps=wants_steps, tour=answer, topic=topic, second_topic=second, own_data=data, asks_own_data=data != "none",
             )
-            tour = pick_tour(user, "Nasıl yaparım?")
-        call = model.with_structured_output.call_args
-        return tour, call.args[0] if call else None
+            self.topics, self.data, tour = route(user, message)
+        return tour, model.with_structured_output.call_args.args[0]
 
     def test_a_tour_of_the_role_is_returned(self):
-        tour, schema = self.pick(self.student, "course_registration")
+        tour, schema = self.pick(self.student, "course_registration", topic="registration")
         self.assertEqual(tour, "course_registration")
         allowed = schema.model_json_schema()["properties"]["tour"]["enum"]
         self.assertEqual(set(allowed), {"course_registration", "library_booking", "none"})
@@ -170,16 +212,72 @@ class TourTests(TeachingWorld, TestCase):
     def test_no_tour_unless_the_user_wants_steps(self):
         self.assertIsNone(self.pick(self.student, "library_booking", wants_steps=False)[0])
 
-    def test_roles_without_tours_skip_the_call(self):
-        with patch.dict("assistant.agent.tours_for.__globals__", {"TOURS": {}}):
-            tour, schema = self.pick(self.student, "library_booking")
-        self.assertIsNone(tour)
-        self.assertIsNone(schema)
+    def test_a_tour_must_fit_the_topic(self):
+        self.assertEqual(self.pick(self.student, "library_booking", topic="library")[0], "library_booking")
+        self.assertEqual(self.topics, ["library"])
+        self.assertIsNone(self.pick(self.student, "library_booking", topic="grades")[0])
+        self.assertEqual(self.topics, ["library", "grades"])
+        self.assertTrue({item["topic"] for item in TOURS.values()} <= set(TOPICS))
 
-    def test_a_failed_pick_still_answers(self):
+    def test_how_and_where_questions_get_the_guide(self):
+        for message in ("Notlarımı nereden görebilirim?", "Şifremi unuttum, ne yapacağım?",
+                        "Notumu düzeltmek için hangi butona basmalıyım?", "Where are my grades?"):
+            self.pick(self.student, "none", topic="grades", data="grades", message=message)
+            self.assertEqual((self.data, self.topics), (None, ["grades"]), message)
+
+    def test_chinese_words_are_rewritten(self):
+        with patch("assistant.agent.build_model") as build, patch("assistant.agent.create_agent") as create:
+            create.return_value.invoke.return_value = {"messages": [SimpleNamespace(text="Bu 工具 iyi.")]}
+            build.return_value.invoke.return_value = SimpleNamespace(text="Bu araç iyi.")
+            self.assertEqual(answer(self.student, "Selam"), "Bu araç iyi.")
+
+    def test_topics_are_known_and_not_repeated(self):
+        self.pick(self.student, "none", topic="grades", second="grades")
+        self.assertEqual(self.topics, ["grades"])
+        self.pick(self.student, "none", topic="none")
+        self.assertEqual(self.topics, [])
+        self.assertEqual(set(TOPIC_HINTS), set(TOPICS))
+
+    def test_the_guide_reaches_the_prompt(self):
+        with patch("assistant.agent.build_model"), patch("assistant.agent.create_agent") as create:
+            create.return_value.invoke.return_value = {"messages": [SimpleNamespace(text="Tamam.")]}
+            answer(self.student, "Kaç saat?", topics=["library"])
+        prompt = create.return_value.invoke.call_args.args[0]["messages"][-1].content
+        self.assertIn("2 hours per day", prompt)
+        self.assertIn("Kaç saat?", prompt)
+        self.assertIn("Müsaitliği kontrol et", prompt)
+        self.assertNotIn("get_app_guide", [item.name for item in create.call_args.kwargs["tools"]])
+
+    def test_only_data_of_the_role_is_looked_up(self):
+        self.pick(self.student, "none", data="schedule")
+        self.assertEqual((self.data, self.topics), ("schedule", []))
+        self.pick(self.advisor, "none", data="schedule")
+        self.assertIsNone(self.data)
+        for role, choices in DATA_FOR_ROLE.items():
+            names = {item.name for item in build_tools(self.student)}
+            self.assertTrue(set(choices.values()) <= names, role)
+
+    def test_own_data_reaches_the_prompt(self):
+        with patch("assistant.agent.build_model"), patch("assistant.agent.create_agent") as create:
+            create.return_value.invoke.return_value = {"messages": [SimpleNamespace(text="Tamam.")]}
+            answer(self.student, "Hangi bölümdeyim?", data="profile")
+        self.assertIn(self.student.email, create.return_value.invoke.call_args.args[0]["messages"][-1].content)
+
+    def test_a_failed_choice_still_answers(self):
         with patch("assistant.agent.answer", return_value="Cevap."), \
-                patch("assistant.agent.pick_tour", side_effect=ConnectionError("down")):
+                patch("assistant.agent.route", side_effect=ValueError("not JSON")), \
+                self.assertLogs("assistant.agent", level="WARNING"):
             self.assertEqual(run_agent(self.student, "Selam"), {"reply": "Cevap.", "tour": None})
+
+    def test_answers_have_a_length_limit(self):
+        self.assertEqual(build_model().num_predict, 700)
+
+    def test_a_stuck_model_is_not_asked_twice(self):
+        with patch("assistant.agent.answer") as answer_mock, \
+                patch("assistant.agent.route", side_effect=TimeoutError("stuck")), \
+                self.assertRaises(TimeoutError):
+            run_agent(self.student, "Selam")
+        answer_mock.assert_not_called()
 
     @patch("assistant.agent.run_agent", return_value={"reply": "Course registration sayfası.", "tour": "course_registration"})
     def test_the_api_returns_the_tour(self, _):
@@ -204,6 +302,21 @@ class TourDefinitionSyncTests(TestCase):
         self.assertEqual(set(frontend), set(TOURS))
         for tour_id, roles in frontend.items():
             self.assertEqual(sorted(re.findall(r"'(\w+)'", roles)), sorted(TOURS[tour_id]["roles"]), tour_id)
+
+    def test_marked_elements_exist_in_the_pages(self):
+        """A tour step pointing at mark('x') needs an element marked tour="x" on a page."""
+        if not self.FILE.exists():
+            self.skipTest("frontend is not next to the backend here")
+        wanted = set(re.findall(r"mark\('([\w-]+)'\)", self.FILE.read_text(encoding="utf-8")))
+        pages = "\n".join(
+            path.read_text(encoding="utf-8")
+            for path in self.FILE.parent.parent.rglob("*.jsx") if path.parent != self.FILE.parent
+        )
+        marked = set(re.findall(r"""tour=(?:"|\{[^}"]*')([\w-]+)""", pages))
+        # Tabs mark themselves as tab-<id>.
+        marked |= {f"tab-{tab}" for tab in re.findall(r"\['(\w+)', t\(", pages)}
+        self.assertTrue(wanted)
+        self.assertEqual(wanted - marked, set())
 
 
 class EvaluationHelperTests(TestCase):
