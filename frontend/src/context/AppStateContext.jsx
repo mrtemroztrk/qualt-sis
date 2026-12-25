@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { all } from '../api/client.js';
+import { clearRequestCache } from '../api/cache.js';
 
 const AppStateContext = createContext(null);
 
@@ -30,12 +31,10 @@ export function AppStateProvider({ children }) {
     setSelectedTermState(value);
   }, []);
 
-  /** Loads terms once and picks the term that is open now (or the first). */
+  /** Reuse the API cache, which expires and is cleared after writes. */
   const ensureTerms = useCallback(async () => {
-    if (!termsRef.current.length) {
-      termsRef.current = await all('/api/courses/terms/');
-      setTerms(termsRef.current);
-    }
+    termsRef.current = await all('/api/courses/terms/');
+    setTerms(termsRef.current);
     if (!selectedRef.current && termsRef.current.length) {
       setSelectedTerm(pickTerm(termsRef.current));
     }
@@ -44,6 +43,7 @@ export function AppStateProvider({ children }) {
 
   /** Forget cached terms after a term is created or edited. */
   const resetTerms = useCallback(() => {
+    clearRequestCache();
     termsRef.current = [];
     setTerms([]);
   }, []);

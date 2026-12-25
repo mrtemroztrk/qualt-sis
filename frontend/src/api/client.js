@@ -1,5 +1,6 @@
 import { t } from '../i18n/language.js';
 import { human } from '../utils/format.js';
+import { cachedRead, cacheTtl, clearRequestCache } from './cache.js';
 import {
   current,
   getEpoch,
@@ -69,6 +70,28 @@ function refreshTokens(owner, stamp) {
  * supports FormData and gives up after `timeout` ms (20 seconds by default).
  */
 export async function request(path, method = 'GET', body, auth = true, retry = true, timeout = 20000) {
+  method = method.toUpperCase();
+  const stamp = getEpoch();
+  const ttl = auth && method === 'GET' && body === undefined ? cacheTtl(path) : 0;
+  if (ttl) {
+    return cachedRead(
+      JSON.stringify([stamp, API, path]), ttl,
+      () => networkRequest(path, method, body, auth, retry, timeout),
+      () => current(stamp)
+    );
+  }
+
+  const write = auth && !['GET', 'HEAD', 'OPTIONS'].includes(method);
+  if (write) clearRequestCache();
+  try {
+    return await networkRequest(path, method, body, auth, retry, timeout);
+  } finally {
+    // Also clear after errors: the server may have committed before a timeout.
+    if (write) clearRequestCache();
+  }
+}
+
+async function networkRequest(path, method, body, auth, retry, timeout) {
   const stamp = getEpoch();
   const owner = getSession();
   const controller = new AbortController();
@@ -98,7 +121,7 @@ export async function request(path, method = 'GET', body, auth = true, retry = t
 
     if (response.status === 401 && auth && retry) {
       await refreshTokens(owner, stamp);
-      return request(path, method, body, auth, false, timeout);
+      return networkRequest(path, method, body, auth, false, timeout);
     }
 
     if (!response.ok) {

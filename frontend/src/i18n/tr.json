@@ -863,5 +863,6 @@
   "AI assistant": "Yapay zekâ asistanı",
   "grades entered": "not girildi",
   "Delete component": "Bileşeni sil",
-  "Total component weight": "Toplam ağırlık"
+  "Total component weight": "Toplam ağırlık",
+  "Data changed. Please refresh the page.": "Veriler değişti. Lütfen sayfayı yenileyin."
 }
