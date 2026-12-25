@@ -1,5 +1,14 @@
 # qualt-sis
 
+- [Lacivert sürüm: açılış, giriş ekranı ve yeni özet kartları](docs/LACIVERT_SURUM_TR.md)
+
+**Yeni tasarımı açmak için Docker Desktop açıkken `BASLAT.cmd` dosyasını çalıştır.**
+
+- [Yeni tasarım: Windows başlatma ve görünüm kontrolleri](docs/YENI_TASARIMI_AC_TR.md)
+
+- [Birleşik sürüm: cache + tasarım, Windows güncelleme ve testler](docs/BIRLESIK_SURUM_TR.md)
+- [Cache kuralları](docs/CACHE_TR.md)
+
 [![CI](https://github.com/mrtemroztrk/qualt-sis/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/mrtemroztrk/qualt-sis/actions/workflows/ci.yml)
 [![CD](https://github.com/mrtemroztrk/qualt-sis/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/mrtemroztrk/qualt-sis/actions/workflows/cd.yml)
 
