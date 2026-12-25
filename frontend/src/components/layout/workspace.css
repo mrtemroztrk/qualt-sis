@@ -1,0 +1,128 @@
+/* Shared workspace shell. The original page components keep their own layout. */
+:root {
+  --bg: #f3f5f9;
+  --primary: #305fe0;
+  --soft: #edf2ff;
+  --border: #e2e7ef;
+  --text: #202d44;
+  --muted: #627087;
+  --radius: 14px;
+  --workspace-shadow: 0 4px 18px #20305006;
+  --sidebar-bg: #15243a;
+  --sidebar-text: #d3ddec;
+  --sidebar-muted: #9cacc4;
+}
+body.dark-mode {
+  --bg: #101722;
+  --surface: #192333;
+  --input: #141e2c;
+  --border: #2c3a4d;
+  --text: #e8eef8;
+  --muted: #a5b3c9;
+  --primary: #8aabff;
+  --primary-text: #101b31;
+  --soft: #25354f;
+  --hover: #223044;
+  --sidebar-bg: #111b2b;
+  --workspace-shadow: none;
+}
+.campus-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 74px;
+  padding: 12px 28px;
+  box-shadow: 0 1px 8px #15243a04;
+}
+.workspace-brand { display: flex; align-items: center; gap: 11px; min-width: 0 }
+.brand-symbol { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #305fe0; color: white; flex: none }
+.workspace-brand .brand { font-size: 21px; letter-spacing: 3.5px; line-height: 1.1 }
+.workspace-brand .brand small { letter-spacing: .8px; font-size: 8px; margin-top: 6px }
+.campus-header .header-actions { gap: 10px; flex-wrap: nowrap }
+.campus-header button { min-height: 40px; border-radius: 10px; background: var(--surface) }
+.campus-header button:focus-visible, .user-menu summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px }
+.skip-content { position: absolute; left: 16px; top: -100px; padding: 12px 18px; border-radius: 8px; background: var(--surface); color: var(--text); z-index: 100 }
+.skip-content:focus { top: 10px }
+#app.shell { max-width: none; grid-template-columns: 252px minmax(0, 1fr); min-height: calc(100vh - 74px) }
+#app aside {
+  position: sticky;
+  top: 74px;
+  height: calc(100vh - 74px);
+  height: calc(100dvh - 74px);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px 16px;
+  border-right: 0;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+}
+.sidebar-identity { display: flex; align-items: center; gap: 11px; padding: 0 10px 20px; border-bottom: 1px solid #ffffff14; margin-bottom: 18px }
+.sidebar-avatar { width: 37px; height: 37px; display: grid; place-items: center; flex: none; background: #ffffff10; border: 1px solid #ffffff1a; border-radius: 11px; font-size: 12px; font-weight: 650 }
+.sidebar-identity > div { display: grid; gap: 4px; min-width: 0 }
+.sidebar-identity strong { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; color: #f0f4fc }
+.sidebar-identity div > span { font-size: 11px; color: var(--sidebar-muted) }
+#app #nav { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; flex: 1; min-height: 0; align-content: start; gap: 14px; padding-right: 3px }
+#app .nav-group { margin: 0 }
+#app .nav-group-toggle, #app .nav-group-toggle:hover { color: var(--sidebar-muted); font-size: 9.5px; letter-spacing: 1.1px; padding: 6px 12px; background: transparent }
+#app .nav-group-items { gap: 4px }
+#app .nav-group-items button { min-height: 42px; border-radius: 9px; padding: 10px 12px; font-size: 13px; color: var(--sidebar-text); background: transparent; box-shadow: none; line-height: 1.4 }
+#app .nav-group-items button svg { width: 17px; height: 17px; opacity: .85 }
+#app .nav-group-items button:not([aria-current=page]):hover { background: #ffffff0b; color: #fff }
+#app .nav-group-items button[aria-current=page] { background: #305fe0; color: #fff; box-shadow: none; font-weight: 600 }
+#app .nav-group-items button[aria-current=page]:hover { background: #3b6bed }
+#app aside button:focus-visible { outline: 2px solid #adc5ff; outline-offset: -2px }
+.sidebar-help { margin-top: 18px; padding: 13px 12px 0; border-top: 1px solid #ffffff14 }
+.sidebar-help > small { color: var(--sidebar-muted); font-size: 11px }
+#app .sidebar-help .tour-launch { color: var(--sidebar-text); font-size: 11px; padding: 9px 0 0; border: 0; margin: 0; background: transparent; min-height: 34px; border-radius: 0 }
+#app .sidebar-help .tour-launch:hover { color: white; background: transparent }
+#app .content { padding: 22px clamp(18px, 2.7vw, 44px) 48px }
+#app .content > div { max-width: 1240px; margin-inline: auto }
+#app .workspace-trail { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; font-size: 12px }
+.workspace-trail > div { display: flex; align-items: center; gap: 9px; min-width: 0 }
+.workspace-trail span, .workspace-trail svg { color: var(--muted) }
+.workspace-trail strong { font-weight: 550; overflow-wrap: anywhere }
+#app .workspace-refresh { display: flex; gap: 7px; align-items: center; padding: 5px 10px; min-height: 34px; font-size: 12px; color: var(--muted); background: transparent; flex: none }
+#app .workspace-refresh:hover { background: var(--surface); color: var(--text) }
+#app .card { box-shadow: var(--workspace-shadow) }
+#app .card .card { box-shadow: none }
+#app .page-head { padding-bottom: 14px; border-bottom: 1px solid var(--border) }
+#app button, .campus-header button { transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease }
+#app table tbody tr:hover { background: var(--hover) }
+#app .empty { background: var(--bg); border-style: dashed; padding: 28px 18px; line-height: 1.7 }
+#app .assistant:not(:has(.assistant-panel)) { z-index: 15 }
+@media (max-width: 1050px) and (min-width: 801px) {
+  #app.shell { grid-template-columns: 224px minmax(0, 1fr) }
+  #app aside { padding-inline: 10px }
+}
+@media (max-width: 800px) {
+  .campus-header { padding: 12px 16px; min-height: 72px }
+  .campus-header .header-actions { gap: 6px }
+  .workspace-brand { gap: 8px }
+  .brand-symbol { width: 33px; height: 33px; border-radius: 10px }
+  .workspace-brand .brand { font-size: 18px; letter-spacing: 2px }
+  .workspace-brand .brand small { display: none }
+  .campus-header button { padding: 8px; min-width: 38px; min-height: 38px }
+  .user-menu summary { width: 38px; height: 38px }
+  #app.shell { display: block; min-height: calc(100vh - 72px) }
+  #app aside { display: none; position: static; height: auto; max-height: calc(100dvh - 135px); margin: 12px 16px 0; border-radius: 14px; padding: 18px 14px; border: 0 }
+  #app aside.expanded { display: flex; padding: 18px 14px }
+  #app .nav-group-toggle { display: flex }
+  #app #nav { display: grid; min-height: 100px }
+  #app .sidebar-help { flex: none }
+  #app .mobile-toggle { display: flex; min-height: 40px; margin: 14px 16px 0; background: var(--surface) }
+  #app .content { padding: 18px 16px 80px }
+  #app .workspace-trail { margin-bottom: 18px }
+  #app .assistant:not(:has(.assistant-panel)) { top: 86px; right: 16px }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app button, .campus-header button { transition: none }
+}
+
+@media (max-width: 380px) {
+  .workspace-brand .brand-symbol { display: none }
+}
+
+/* A short page transition gives navigation a clear visual boundary. */
+.workspace-page { animation: workspace-arrive .2s ease-out }
+@keyframes workspace-arrive { from { opacity: .45; transform: translateY(5px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .workspace-page { animation: none } }

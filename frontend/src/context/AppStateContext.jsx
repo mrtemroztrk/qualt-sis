@@ -58,6 +58,16 @@ export function AppStateProvider({ children }) {
     setUi(previous => ({ ...previous, [key]: value }));
   }, []);
 
+  /** Navigation shortcuts only; cleared with the rest of the signed-in UI. */
+  const rememberPage = useCallback(id => {
+    if (id === 'overview') return;
+    setUi(previous => {
+      const pages = previous.recentPageIds || [];
+      if (pages[0] === id) return previous;
+      return { ...previous, recentPageIds: [id, ...pages.filter(page => page !== id)].slice(0, 4) };
+    });
+  }, []);
+
   const value = useMemo(() => ({
     terms,
     selectedTerm,
@@ -67,9 +77,10 @@ export function AppStateProvider({ children }) {
     departments,
     loadDepartments,
     ui,
-    setUiValue
+    setUiValue,
+    rememberPage
   }), [terms, selectedTerm, setSelectedTerm, ensureTerms, resetTerms,
-    departments, loadDepartments, ui, setUiValue]);
+    departments, loadDepartments, ui, setUiValue, rememberPage]);
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }
