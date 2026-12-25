@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import ActionButton from './ActionButton.jsx';
 import { Empty, ErrorBox } from './basic.jsx';
 import { nextPath, request } from '../../api/client.js';
+import LoadingPlaceholder from './LoadingPlaceholder.jsx';
 
 /**
  * Lists a paginated endpoint with a "Load more" button.
@@ -64,7 +65,7 @@ export default function Paged({
       <div className={itemsClassName}>
         {rendered}
         {loaded && !rendered.length && <Empty />}
-        {!loaded && !error && <p className="muted">{t("Loading…")}</p>}
+        {!loaded && !error && <LoadingPlaceholder rows={2} />}
         <ErrorBox error={error} />
       </div>
       <div className="row">
