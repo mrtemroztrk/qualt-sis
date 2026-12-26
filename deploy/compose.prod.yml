@@ -1,0 +1,125 @@
+# The site on the server. Setup steps: docs/SUNUCU_KURULUM_TR.md
+# The server needs only this folder (compose.prod.yml, Caddyfile, .env), not the source code.
+name: qualt
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-app: &app
+  image: ghcr.io/mrtemroztrk/qualt-sis:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+  env_file: .env
+  environment:
+    DJANGO_DEBUG: "0"
+    DB_HOST: db
+    DB_PORT: "5432"
+    FRONTEND_DIST: /frontend/dist
+    CELERY_BROKER_URL: redis://redis:6379/0
+    REDIS_CACHE_URL: redis://redis:6379/1
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  # The only service open to the internet. Gets and renews the HTTPS certificate itself.
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web]
+    restart: unless-stopped
+    logging: *logging
+
+  # Updates the database tables, then stops. The others wait for it.
+  migrate:
+    <<: *app
+    command: python manage.py migrate --noinput
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    <<: *app
+    command: >
+      gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 2 --threads 8
+      --timeout 120 --worker-tmp-dir /dev/shm
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *app
+    command: celery -A automations.jobs:app worker -l INFO --concurrency=1
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  scheduler:
+    <<: *app
+    command: celery -A automations.jobs:app beat -l INFO --schedule=/tmp/qualt-beat
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *logging
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Set DB_NAME in .env}
+      POSTGRES_USER: ${DB_USER:?Set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+
+  # A copy of the database in ./backups every day; keeps the last 14 days.
+  backup:
+    image: postgres:17
+    environment:
+      PGHOST: db
+      PGDATABASE: ${DB_NAME}
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    command:
+      - bash
+      - -c
+      - |
+        umask 077
+        while true; do
+          file=/backups/$$(date +%F).dump
+          if pg_dump --format=custom --file="$$file.part"; then
+            mv "$$file.part" "$$file"
+            find /backups -name '*.dump' -mtime +14 -delete
+            echo "Saved $$file"
+            sleep 86400
+          else
+            echo "Backup failed, trying again in 10 minutes"
+            sleep 600
+          fi
+        done
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:

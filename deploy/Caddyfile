@@ -1,0 +1,18 @@
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# The largest upload in the app is 3 MB.
+	request_body {
+		max_size 10MB
+	}
+
+	# These file names change with every build, so browsers can keep them.
+	header /assets/* {
+		match {
+			status 200
+		}
+		Cache-Control "public, max-age=31536000, immutable"
+	}
+
+	reverse_proxy web:8000
+}

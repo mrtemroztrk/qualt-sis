@@ -2,7 +2,7 @@ from decimal import Decimal
 from io import StringIO
 
 from django.core.management import call_command
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from grades.models import Grade, GradingComponent
@@ -81,6 +81,7 @@ class StudentGradesTests(TeachingWorld, TestCase):
         self.assertEqual(rows[self.other_student.pk]["graded_weight"], "30.00")
 
 
+@override_settings(DEBUG=True)
 class SeedGradesDemoTests(TeachingWorld, TestCase):
     def setUp(self):
         self.build_grading_world()

@@ -3,3 +3,7 @@
 # Local frontend dependencies and generated bundles
 frontend/node_modules/
 frontend/dist/
+
+# Filled in or created on the server only
+deploy/.env
+deploy/backups/
