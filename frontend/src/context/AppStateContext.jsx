@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { all } from '../api/client.js';
+import { clearRequestCache } from '../api/cache.js';
 
 const AppStateContext = createContext(null);
 
@@ -30,12 +31,10 @@ export function AppStateProvider({ children }) {
     setSelectedTermState(value);
   }, []);
 
-  /** Loads terms once and picks the term that is open now (or the first). */
+  /** Reuse the API cache, which expires and is cleared after writes. */
   const ensureTerms = useCallback(async () => {
-    if (!termsRef.current.length) {
-      termsRef.current = await all('/api/courses/terms/');
-      setTerms(termsRef.current);
-    }
+    termsRef.current = await all('/api/courses/terms/');
+    setTerms(termsRef.current);
     if (!selectedRef.current && termsRef.current.length) {
       setSelectedTerm(pickTerm(termsRef.current));
     }
@@ -44,6 +43,7 @@ export function AppStateProvider({ children }) {
 
   /** Forget cached terms after a term is created or edited. */
   const resetTerms = useCallback(() => {
+    clearRequestCache();
     termsRef.current = [];
     setTerms([]);
   }, []);
@@ -58,6 +58,16 @@ export function AppStateProvider({ children }) {
     setUi(previous => ({ ...previous, [key]: value }));
   }, []);
 
+  /** Navigation shortcuts only; cleared with the rest of the signed-in UI. */
+  const rememberPage = useCallback(id => {
+    if (id === 'overview') return;
+    setUi(previous => {
+      const pages = previous.recentPageIds || [];
+      if (pages[0] === id) return previous;
+      return { ...previous, recentPageIds: [id, ...pages.filter(page => page !== id)].slice(0, 4) };
+    });
+  }, []);
+
   const value = useMemo(() => ({
     terms,
     selectedTerm,
@@ -67,9 +77,10 @@ export function AppStateProvider({ children }) {
     departments,
     loadDepartments,
     ui,
-    setUiValue
+    setUiValue,
+    rememberPage
   }), [terms, selectedTerm, setSelectedTerm, ensureTerms, resetTerms,
-    departments, loadDepartments, ui, setUiValue]);
+    departments, loadDepartments, ui, setUiValue, rememberPage]);
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }

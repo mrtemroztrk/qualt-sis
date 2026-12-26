@@ -1,0 +1,30 @@
+.campus-header .page-search-trigger { display: flex; gap: 9px; color: var(--muted); background: var(--bg); border-color: var(--border); min-width: 230px; justify-content: flex-start; font-size: 12px; font-weight: 450 }
+.page-search-trigger kbd { margin-left: auto; font-family: inherit; font-size: 10px; padding: 3px 5px; background: var(--surface); border: 1px solid var(--border); border-radius: 5px; color: var(--muted) }
+dialog.page-search { width: min(560px, calc(100% - 32px)); max-width: 560px; max-height: calc(100dvh - 64px); margin: min(14vh, 100px) auto auto; overflow: hidden; padding: 0; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 28px 90px #09132355 }
+dialog.page-search::backdrop { background: #101b35aa; backdrop-filter: blur(3px) }
+.page-search .page-search-heading { display: flex; align-items: center; gap: 16px; justify-content: space-between; padding: 18px 20px 12px }
+.page-search .page-search-heading h2 { font-size: 15px; margin: 0; line-height: 1.4; font-weight: 650 }
+.page-search .page-search-heading button { display: grid; place-items: center; background: transparent; border: 0; width: 32px; min-height: 32px; padding: 0; border-radius: 8px; color: var(--muted) }
+.page-search .page-search-heading button:hover { background: var(--hover) }
+.page-search .page-search-input { display: flex; align-items: center; gap: 12px; margin: 0 20px 12px; padding: 0 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--muted) }
+.page-search .page-search-input:focus-within { outline: 2px solid var(--primary); outline-offset: 1px }
+.page-search .page-search-input svg { flex: none }
+.page-search .page-search-input input { border: 0; outline: 0; box-shadow: none; background: transparent; padding: 13px 0; min-width: 0; font-size: 16px; min-height: 48px; color: var(--text) }
+.page-search .page-search-results { max-height: min(380px, calc(100dvh - 290px)); overflow: auto; padding: 0 10px 10px; scroll-padding-block: 8px }
+.page-search .page-search-results > button { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; padding: 11px; min-height: 60px; border: 0; border-radius: 10px; background: transparent; color: var(--text) }
+.page-search .page-search-results > button[aria-selected=true] { background: var(--soft) }
+.page-search .page-search-results > button > span:nth-child(2) { display: grid; gap: 3px; flex: 1; min-width: 0; overflow-wrap: anywhere }
+.page-search .page-search-results strong { font-size: 14px; font-weight: 600 }
+.page-search .page-search-results small { font-size: 11px; color: var(--muted) }
+.page-search .page-search-results svg { flex: none; color: var(--muted) }
+.page-search .page-search-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border); flex: none }
+.page-search .page-search-icon svg { color: var(--primary) }
+.page-search .page-search-empty { padding: 22px; text-align: center; color: var(--muted); font-size: 14px }
+.page-search .page-search-footer { border-top: 1px solid var(--border); padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 18px; font-size: 11px; color: var(--muted); background: var(--bg) }
+.page-search-footer kbd { font-family: inherit; font-size: 10px; padding: 2px 4px; border: 1px solid var(--border); background: var(--surface); border-radius: 4px }
+@media (max-width: 800px) {
+  .campus-header .page-search-trigger { min-width: 38px; width: 38px; justify-content: center; padding: 8px }
+  .page-search-trigger > span, .page-search-trigger > kbd { display: none }
+  dialog.page-search { margin-top: 20px; max-height: calc(100dvh - 40px) }
+  .page-search .page-search-results { max-height: calc(100dvh - 240px) }
+}

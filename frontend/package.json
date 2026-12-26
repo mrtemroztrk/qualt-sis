@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:search": "node --test tests/pageSearch.test.js",
+    "test": "node --import ./tests/register.js --test tests/*.test.js",
+    "test:cache": "node --import ./tests/register.js --test tests/cache.test.js tests/client.test.js"
   },
   "dependencies": {
     "react": "18.3.1",

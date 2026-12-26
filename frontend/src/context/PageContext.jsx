@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { clearRequestCache } from '../api/cache.js';
 
 const PageContext = createContext(null);
 
@@ -11,6 +12,7 @@ export function PageProvider({ children }) {
   const [pageError, setPageError] = useState(null);
 
   const reload = useCallback(() => {
+    clearRequestCache();
     setPageError(null);
     setReloadKey(key => key + 1);
   }, []);

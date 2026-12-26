@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { Agenda, dayLabel } from '../notifications/weekly_digest/Digest.jsx';
 import { RefreshDemo, Suggestion } from '../planning/study_plan/StudyPlan.jsx';
 import { base } from './shared.jsx';
+import { dashboardSummary } from '../../../utils/dashboardSummary.js';
 
 function NextEvents({ items, open }) {
   const navigate = useNavigate();
@@ -60,7 +61,7 @@ function WeekPreview({ digest, open }) {
   </Card>;
 }
 
-export default function DailyBrief({ home = false, open }) {
+export default function DailyBrief({ home = false, showGreeting = true, open }) {
   useLanguage();
   const { user } = useAuth();
   const [revision, setRevision] = useState(0);
@@ -73,11 +74,23 @@ export default function DailyBrief({ home = false, open }) {
     const due = digest.items.filter(i => ['advising', 'queue'].includes(i.tool));
     const conflict = plan.blocks.some(item => item.conflict);
     const priority = plan.proposals.find(p => p.replace) || plan.proposals[0];
+    const summary = dashboardSummary(digest, plan, progress);
     return <div className="brief">
+      {home && <div className="dashboard-metrics" aria-label={text('Activity summary', 'Etkinlik özeti')}>
+        {[
+          ['schedule', text('Classes', 'Dersler'), summary.classes, text('Next 7 days', 'Önümüzdeki 7 gün'), () => navigate('/schedule')],
+          ['calendar', text('Exams', 'Sınavlar'), summary.exams, text('Next 7 days', 'Önümüzdeki 7 gün'), () => open('calendar')],
+          ['study', text('Study sessions', 'Çalışma oturumları'), summary.sessions, text('Saved sessions', 'Kaydedilen oturumlar'), () => open('study')],
+          ['progress', text('To review', 'İncelenecekler'), summary.review ?? '—', summary.review === null ? text('No published scores', 'Yayımlanmış puan yok') : text('Below target', 'Hedefin altında'), () => open('progress')]
+        ].map(([id, label, value, detail, action]) => <button type="button" key={id} onClick={action}>
+          <span className="metric-label"><Icon name={id === 'study' ? 'book' : id === 'progress' ? 'target' : id} size={16} />{label}</span>
+          <strong>{value}</strong><small>{detail}</small>
+        </button>)}
+      </div>}
       <section className="daily-hero">
         <div className="row spread">
-          <div><div className="eyebrow">{dayLabel(new Date())}</div>
-            {home ? <h1>{text('Hello, ', 'Merhaba, ')}{user.first_name}</h1> :
+          <div><div className="eyebrow">{showGreeting ? dayLabel(new Date()) : text('YOUR DAY AT A GLANCE', 'GÜNÜNE GENEL BAKIŞ')}</div>
+            {home && showGreeting ? <h1>{text('Hello, ', 'Merhaba, ')}{user.first_name}</h1> :
               <h2>{text('Today’s priorities', 'Bugünün öncelikleri')}</h2>}</div>
           <button onClick={() => open('digest')}>{text('Full agenda', 'Ajandam')} <Icon name="arrow" /></button>
         </div>

@@ -1,5 +1,6 @@
-import { t, useLanguage } from '../../i18n/language.js';
-import { useState } from 'react';
+import { t, text, useLanguage } from '../../i18n/language.js';
+import { useId, useState } from 'react';
+import Icon from '../../components/layout/Icon.jsx';
 import { useSearchParams } from 'react-router-dom';
 import { request } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -13,60 +14,73 @@ function LoginForm({ onForgot }) {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const fieldId = useId();
 
   const submit = async event => {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
     try {
-      const value = password;
-      setPassword('');
-      await login(email.trim(), value, remember);
+      await login(email.trim(), password, remember);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <form onSubmit={submit}>
-      <label className="field">
+    <form onSubmit={submit} aria-busy={busy}>
+      <label className="field" htmlFor={`${fieldId}-email`}>
         <span>{t("Email address")}</span>
         <input
           type="email"
+          id={`${fieldId}-email`}
           autoComplete="username"
           maxLength={254}
           required
           autoCapitalize="none"
+          spellCheck={false}
+          disabled={busy}
           value={email}
-          onChange={event => setEmail(event.target.value)}
+          onChange={event => { setEmail(event.target.value); setMessage(''); }}
         />
       </label>
 
-      <label className="field">
-        <span>{t("Password")}</span>
+      <div className="field login-password-field">
+        <label className="login-field-label" htmlFor={`${fieldId}-password`}>{t("Password")}</label>
         <div className="password">
           <input
             type={show ? 'text' : 'password'}
+            id={`${fieldId}-password`}
             autoComplete="current-password"
             required
+            disabled={busy}
+            aria-describedby={capsLock ? `${fieldId}-caps` : undefined}
             value={password}
-            onChange={event => setPassword(event.target.value)}
+            onChange={event => { setPassword(event.target.value); setMessage(''); }}
+            onKeyUp={event => setCapsLock(event.getModifierState('CapsLock'))}
+            onKeyDown={event => setCapsLock(event.getModifierState('CapsLock'))}
+            onBlur={() => setCapsLock(false)}
           />
           <button
             type="button"
+            className="password-visibility"
             aria-label={show ? t('Hide password') : t('Show password')}
             aria-pressed={String(show)}
+            disabled={busy}
             onClick={() => setShow(!show)}
           >
-            {show ? t('Hide') : t('Show')}
+            <Icon name={show ? 'eyeOff' : 'eye'} size={19} />
           </button>
         </div>
-      </label>
+        {capsLock && <p className="caps-lock-note" id={`${fieldId}-caps`} role="status">{text('Caps Lock is on.', 'Caps Lock açık.')}</p>}
+      </div>
 
       <div className="row spread">
         <label className="check">
           <input
             type="checkbox"
+            disabled={busy}
             checked={remember}
             onChange={event => {
               setRemember(event.target.checked);
@@ -80,7 +94,10 @@ function LoginForm({ onForgot }) {
         </button>
       </div>
 
-      <button className="primary" type="submit" disabled={busy}>{t("Sign in")}</button>
+      <button className="primary login-submit" type="submit" disabled={busy}>
+        {busy ? <><span className="login-spinner" aria-hidden="true" />{text('Signing in…', 'Giriş yapılıyor…')}</> : <>{t('Sign in')}<Icon name="arrow" size={17} /></>}
+      </button>
+      <p className="login-account-help">{text('Need an account? Contact your system administrator.', 'Hesap erişimi için sistem yöneticine başvurabilirsin.')}</p>
     </form>
   );
 }
@@ -275,7 +292,18 @@ export default function LoginPage() {
   };
 
   return (
-    <>
+    <div className="auth-layout">
+      <section className="auth-story" aria-label={text('Welcome to QUALT', 'QUALT’a hoş geldin')}>
+        <span className="auth-story-label">QUALT CAMPUS</span>
+        <h2>{text('Your academic day,', 'Akademik günün,')}<br /><em>{text('in one place.', 'tek bir yerde.')}</em></h2>
+        <p>{text('Sign in to reach the tools and information for your role.', 'Rolüne ait işlemlere ve bilgilere ulaşmak için giriş yap.')}</p>
+        <div className="auth-story-features">
+          <div><Icon name="catalog" /><span><strong>{text('Academic tools', 'Akademik işlemler')}</strong><small>{text('Courses, registrations and grades', 'Dersler, kayıtlar ve notlar')}</small></span></div>
+          <div><Icon name="calendar" /><span><strong>{text('Planning', 'Planlama')}</strong><small>{text('Schedules, study plans and reservations', 'Programlar, çalışma planları ve rezervasyonlar')}</small></span></div>
+          <div><Icon name="chat" /><span><strong>{text('Campus communication', 'Kampüs iletişimi')}</strong><small>{text('Announcements and private feedback', 'Duyurular ve özel geri bildirimler')}</small></span></div>
+        </div>
+        <span className="auth-story-mark" aria-hidden="true">q.</span>
+      </section>
       <main className="card auth">
         <p className="eyebrow">{t('Your campus, connected')}</p>
         <h1>
@@ -303,6 +331,6 @@ export default function LoginPage() {
       </main>
 
       <p className="auth-footer">{t("QUALT · Student Information System")}</p>
-    </>
+    </div>
   );
 }
