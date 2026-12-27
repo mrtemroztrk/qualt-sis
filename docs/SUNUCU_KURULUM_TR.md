@@ -1,6 +1,6 @@
 # Sunucuya (VPS) kurulum
 
-Sunucuya kaynak kod kopyalanmaz. Yalnızca `deploy/` klasöründeki üç dosya gerekir; uygulama,
+Sunucuya kaynak kod kopyalanmaz. Yalnızca `deploy/` klasöründeki dosyalar gerekir; uygulama,
 `main` dalına her merge'den sonra [CD](CI_CD.md)'nin yayınladığı imajdan çalışır.
 
 | Parça | Nerede |
@@ -27,7 +27,7 @@ SSH'ye şifre yerine anahtarla girin ve şifreli girişi kapatın.
 Kendi bilgisayarında, proje klasöründe:
 
 ```bash
-scp deploy/compose.prod.yml deploy/Caddyfile deploy/.env.example root@SUNUCU_IP:/opt/qualt/
+scp deploy/compose.prod.yml deploy/Caddyfile deploy/nginx.conf deploy/.env.example root@SUNUCU_IP:/opt/qualt/
 ```
 
 ## 3. Ayarları yaz
@@ -55,11 +55,26 @@ docker login ghcr.io -u GITHUB_KULLANICI_ADI
 ```
 
 ```bash
-docker compose -f compose.prod.yml up -d
+docker compose -f compose.prod.yml --profile caddy up -d
 docker compose -f compose.prod.yml ps
 ```
 
 `migrate` işini bitirip durur, diğerleri `running` olmalı. HTTPS sertifikası kendiliğinden alınır.
+
+### Sunucuda nginx ile çalışan başka siteler varsa
+
+80 ve 443 portları dolu olduğu için Caddy açılmaz; `--profile caddy` yazmadan başlatın.
+Güncellemelerde de yazmayın. Mevcut nginx'e yeni bir site eklenir, diğerlerine dokunulmaz:
+
+```bash
+docker compose -f compose.prod.yml up -d
+sed "s/SITE_DOMAIN/obs.ornek.com/" nginx.conf > /etc/nginx/sites-available/qualt
+ln -s /etc/nginx/sites-available/qualt /etc/nginx/sites-enabled/qualt
+nginx -t && systemctl reload nginx
+certbot --nginx -d obs.ornek.com
+```
+
+`nginx -t` hata verirse `reload` çalışmaz ve diğer siteler etkilenmez.
 
 ## 5. İlk yönetici hesabı
 
@@ -94,7 +109,7 @@ Bilgisayar kapalıyken asistan "şu anda kullanılamıyor" der, sitenin geri kal
 
 ```bash
 docker compose -f compose.prod.yml exec db sh -c 'pg_dump -U $POSTGRES_USER -Fc $POSTGRES_DB' > backups/guncelleme-oncesi.dump
-docker compose -f compose.prod.yml up -d
+docker compose -f compose.prod.yml --profile caddy up -d
 ```
 
 Sorun çıkarsa eski etikete dönün. Yeni sürüm veritabanı tablolarını değiştirdiyse yedeği de geri yükleyin.
