@@ -29,7 +29,7 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"  # this computer only
     volumes:
       - obs_pgdata:/var/lib/postgresql/data
 
@@ -46,7 +46,7 @@ services:
     image: ollama/ollama
     container_name: obs-ollama
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"  # this computer only; Ollama has no password
     volumes:
       - ollama_models:/root/.ollama
     # Uses the NVIDIA GPU. Without one, delete this deploy block (CPU is much slower).

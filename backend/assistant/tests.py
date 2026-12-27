@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.conf import settings
+from django.core.cache import cache
 from django.core.management import CommandError, call_command
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -15,6 +16,7 @@ from assistant.evaluation import load_questions, tour_problem
 from assistant.labels import TURKISH
 from assistant.tools import NOT_ALLOWED, build_tools, schedule_text
 from assistant.tours import TOURS
+from assistant.views import MAX_AT_ONCE, slots
 from grades.tests.test_teaching import TeachingWorld
 
 CHAT = "/api/assistant/chat/"
@@ -55,6 +57,7 @@ class AssistantToolTests(TeachingWorld, TestCase):
 
 class AssistantChatTests(TeachingWorld, TestCase):
     def setUp(self):
+        cache.clear()  # request limits are counted there
         self.build_grading_world()
         self.client = self.client_for(self.student)
 
@@ -81,6 +84,23 @@ class AssistantChatTests(TeachingWorld, TestCase):
         with self.assertLogs("assistant.views", level="ERROR"):
             response = self.client.post(CHAT, {"message": "Selam"}, format="json")
         self.assertEqual(response.status_code, 503)
+
+    @patch("assistant.agent.run_agent", return_value={"reply": "Hi", "tour": None})
+    def test_one_user_cannot_flood_the_assistant(self, _):
+        answers = [self.client.post(CHAT, {"message": "hi"}, format="json").status_code for _ in range(16)]
+        self.assertEqual(answers, [200] * 15 + [429])
+
+    @patch("assistant.agent.run_agent", return_value={"reply": "Hi", "tour": None})
+    def test_a_full_assistant_answers_at_once_and_recovers(self, run_agent):
+        for _ in range(MAX_AT_ONCE):
+            slots.acquire()
+        try:
+            self.assertEqual(self.client.post(CHAT, {"message": "hi"}, format="json").status_code, 429)
+            run_agent.assert_not_called()
+        finally:
+            for _ in range(MAX_AT_ONCE):
+                slots.release()
+        self.assertEqual(self.client.post(CHAT, {"message": "hi"}, format="json").status_code, 200)
 
     def test_message_is_required(self):
         self.assertEqual(self.client.post(CHAT, {"message": ""}, format="json").status_code, 400)

@@ -13,6 +13,7 @@
 [![CD](https://github.com/mrtemroztrk/qualt-sis/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/mrtemroztrk/qualt-sis/actions/workflows/cd.yml)
 
 - [Pull request checks and Docker delivery](docs/CI_CD.md)
+- [Sunucuya (VPS) kurulum](docs/SUNUCU_KURULUM_TR.md)
 - [Local startup, demo accounts and rehearsal checklist](docs/DEMO.md)
 
 Backend module guides:

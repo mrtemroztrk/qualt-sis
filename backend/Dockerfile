@@ -12,4 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+# CSS and JS of the Django admin, served by WhiteNoise on the server.
+RUN python manage.py collectstatic --noinput
+
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]

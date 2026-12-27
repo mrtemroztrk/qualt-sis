@@ -11,7 +11,8 @@ section gets Midterm 30% and Project 20% (graded and published) and Final 50%
 import random
 from decimal import Decimal
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -31,6 +32,8 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError("Demo accounts have a public password; they are only for development.")
         now = timezone.now()
         seeded = 0
         for section in Section.objects.select_related("instructor").order_by("pk"):

@@ -17,7 +17,9 @@ from django.db import IntegrityError
 from django.http import HttpResponse
 from rest_framework.parsers import MultiPartParser
 
-from . import bulk_import
+from config.throttles import AddressThrottle, LimitedMixin
+
+from . import bulk_import, login_limit
 from .permissions import IsAdmin
 from .serializers import (
     ChangePasswordSerializer,
@@ -33,8 +35,15 @@ from .models import User
 logger = logging.getLogger(__name__)
 
 
-class LoginView(TokenObtainPairView):
+class LoginView(LimitedMixin, TokenObtainPairView):
     serializer_class = LoginSerializer
+    throttle_message = "Too many failed sign-in attempts. Please try again in 15 minutes."
+
+    def post(self, request, *args, **kwargs):
+        # The backend refuses as well (see login_limit.py); this only gives a clear answer.
+        if login_limit.is_blocked(request, login_limit.email_in(request)):
+            self.throttled(request, login_limit.WINDOW)
+        return super().post(request, *args, **kwargs)
 
 
 class MeView(generics.RetrieveAPIView):
@@ -66,8 +75,25 @@ class ChangePasswordView(APIView):
         )
 
 
-class PasswordResetRequestView(APIView):
+class PasswordResetThrottle(AddressThrottle):
+    scope = "password-reset"
+    rate = "60/hour"  # a whole campus can share one address
+
+
+class PasswordResetEmailThrottle(AddressThrottle):
+    """So that nobody can fill someone's mailbox with reset emails."""
+
+    scope = "password-reset-email"
+    rate = "3/hour"
+
+    def get_cache_key(self, request, view):
+        email = login_limit.email_in(request)
+        return self.cache_format % {"scope": self.scope, "ident": email} if email else None
+
+
+class PasswordResetRequestView(LimitedMixin, APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [PasswordResetThrottle, PasswordResetEmailThrottle]
 
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)

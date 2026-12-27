@@ -9,7 +9,8 @@ registration window is placed around the current time so it is always open.
 
 from datetime import time, timedelta
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -27,6 +28,8 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError("Demo accounts have a public password; they are only for development.")
         now = timezone.now()
         cse, _ = Department.objects.update_or_create(
             code="CSE", defaults={"name": "Bilgisayar Mühendisliği", "language": "İngilizce", "is_active": True},

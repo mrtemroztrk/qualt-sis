@@ -15,6 +15,8 @@ import os
 from dotenv import load_dotenv
 from datetime import timedelta
 
+from django.core.exceptions import ImproperlyConfigured
+
 load_dotenv()
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,17 +29,24 @@ ASSISTANT_MODEL = os.getenv("ASSISTANT_MODEL", "qwen3:8b")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+# Development by default. The server sets DJANGO_DEBUG=0 (deploy/compose.prod.yml),
+# which turns on everything under "Production" at the end of this file.
+DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-$^s+4kxi%mgmp@_%p$em-pp82y&zkg%zpvj^8tmghl4*zhga2x'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# The key signs the login tokens: whoever knows it can sign in as anyone. The one in
+# this file is public, so it is only accepted in development.
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY to a long random value.")
+    SECRET_KEY = "django-insecure-local-development-only"
 TOUR_DEMO = os.getenv("TOUR_DEMO") == "1"
 
-ALLOWED_HOSTS = []
+# The public address of the site, e.g. "obs.example.com". Empty in development (localhost).
+SITE_DOMAIN = os.getenv("SITE_DOMAIN", "")
+if not DEBUG and not SITE_DOMAIN:
+    raise ImproperlyConfigured("Set SITE_DOMAIN to the address of the site.")
+ALLOWED_HOSTS = [SITE_DOMAIN] if SITE_DOMAIN else []
 
 
 # Application definition
@@ -147,6 +156,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+# `manage.py collectstatic` copies the Django admin's files here (done in the Dockerfile).
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
 # Email
@@ -174,9 +185,12 @@ else:
     }
 
 DEFAULT_FROM_EMAIL = os.getenv("EMAIL_FROM", "OBS <no-reply@obs.local>")
-PASSWORD_RESET_URL = os.getenv("PASSWORD_RESET_URL", "")
+# On the server the link must not depend on the address the request claims to come from.
+PASSWORD_RESET_URL = os.getenv("PASSWORD_RESET_URL", "") or (f"https://{SITE_DOMAIN}/" if SITE_DOMAIN else "")
 
 AUTH_USER_MODEL = 'accounts.User'
+# Refuses sign-ins after too many wrong passwords (API and Django admin).
+AUTHENTICATION_BACKENDS = ["accounts.login_limit.LimitedModelBackend"]
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -186,13 +200,56 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
         "accounts.permissions.PasswordChanged",
     ],
+    # How many proxies add the visitor's address (Caddy on the server). In development
+    # there is none, so an X-Forwarded-For header sent by the visitor is ignored.
+    "NUM_PROXIES": 0 if DEBUG else 1,
 }
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+    # Changing or resetting the password ends every session opened with the old one.
+    "CHECK_REVOKE_TOKEN": True,
 }
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
 ]
+
+
+# Request limits (sign-in, password reset, assistant) count in this cache. The server runs
+# several processes, so they share one in Redis; in development memory is enough.
+REDIS_CACHE_URL = os.getenv("REDIS_CACHE_URL", "")
+if REDIS_CACHE_URL:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_CACHE_URL}}
+
+
+# Production
+
+if not DEBUG:
+    CORS_ALLOWED_ORIGINS = []
+
+    # Caddy ends HTTPS and redirects http:// itself, then forwards to Django over plain HTTP.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    CSRF_TRUSTED_ORIGINS = [f"https://{SITE_DOMAIN}"]
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Browsers remember for 30 days to use only HTTPS.
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+
+    # Without DEBUG, Django no longer serves the admin's CSS and JS; WhiteNoise does.
+    MIDDLEWARE.insert(MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,
+                      "whitenoise.middleware.WhiteNoiseMiddleware")
+
+    DATABASES["default"]["CONN_MAX_AGE"] = 60
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+
+    # Without DEBUG, Django would email errors instead of printing them: show them in the logs.
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "formatters": {"line": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"}},
+        "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "line"}},
+        "root": {"handlers": ["console"], "level": "WARNING"},
+        "loggers": {"django": {"handlers": ["console"], "level": "WARNING", "propagate": False}},
+    }
