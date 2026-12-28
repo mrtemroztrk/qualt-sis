@@ -239,6 +239,8 @@ body { background: var(--bg); color: var(--text); font-size: 14px }
 #app .list-icon:has(.code-chip) { width: auto; min-width: 48px; padding: 0 9px }
 #app .code-chip { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap }
 #app .list-row.is-inactive h2, #app .list-row.is-inactive .code-chip { color: var(--muted) }
+#app .outcome-group + .outcome-group { margin-top: 26px }
+#app .outcome-group > h2 { margin: 0 0 10px }
 #app .list-extra svg { vertical-align: -2px; color: var(--muted) }
 
 /* Rows used in older two-column card grids keep a box of their own. */
