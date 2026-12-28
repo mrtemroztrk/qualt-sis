@@ -868,5 +868,8 @@
   "grades entered": "not girildi",
   "Delete component": "Bileşeni sil",
   "Total component weight": "Toplam ağırlık",
-  "Data changed. Please refresh the page.": "Veriler değişti. Lütfen sayfayı yenileyin."
+  "Data changed. Please refresh the page.": "Veriler değişti. Lütfen sayfayı yenileyin.",
+  "at most": "en fazla",
+  "retakes not counted": "alttan alınan dersler hariç",
+  "Warnings": "Uyarılar"
 }

@@ -32,6 +32,13 @@ export const dayNames = [
   'Sunday'
 ];
 
+/** "Monday 09:00–11:00 · A101", one part per weekly meeting. */
+export const meetingText = section => section.meeting_times.map(meeting =>
+  `${t(dayNames[meeting.weekday])} ` +
+  `${meeting.start_time.slice(0, 5)}–${meeting.end_time.slice(0, 5)}` +
+  (meeting.room ? ' · ' + meeting.room : '')
+).join(' · ');
+
 export const istanbulTime = value =>
   new Intl.DateTimeFormat(locale(), {
     timeZone: 'Europe/Istanbul',

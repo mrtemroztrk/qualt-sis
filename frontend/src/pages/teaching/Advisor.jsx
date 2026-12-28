@@ -6,13 +6,20 @@ import Icon from '../../components/layout/Icon.jsx';
 import { Badge, Card, DataTable, ListRow, PageHead, Tabs } from '../../components/ui/basic.jsx';
 import { F } from '../../components/forms/fields.js';
 import { request } from '../../api/client.js';
-import { useRemembered } from '../../context/AppStateContext.jsx';
+import { useAppState, useRemembered } from '../../context/AppStateContext.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
-import { itemNotes, person } from '../../utils/format.js';
+import { human, itemNotes, meetingText, person } from '../../utils/format.js';
 
 function RegistrationForm({ registration }) {
   useLanguage();
   const { editor } = useDialog();
+  const { terms } = useAppState();
+  const term = terms.find(row => row.id === registration.term);
+  const { student } = registration;
+  // Retakes are on the form but do not count toward the term's limits.
+  const hasRetake = registration.items.some(item => item.is_retake);
+  const load = (label, total, limit) =>
+    `${label} ${total}${limit ? ` / ${t('at most')} ${limit}` : ''}`;
 
   const decide = action => editor(
     action === 'approve' ? t('Approve registration') : t('Return registration'),
@@ -26,8 +33,14 @@ function RegistrationForm({ registration }) {
     <Card>
       <div className="panel-head">
         <div>
-          <div className="list-title"><h2>{person(registration.student)}</h2><Badge value={registration.status} /></div>
-          <p className="muted">{`${registration.counted_credit}${t(" counted credits · ")}${registration.counted_ects}${t(" counted ECTS")}`}</p>
+          <div className="list-title"><h2>{person(student)}</h2><Badge value={registration.status} /></div>
+          <p className="muted">{`${student.student_no || '—'}${t(" · Year ")}${student.class_year ?? '—'}`}</p>
+          <p className="muted">
+            {load(t('Credits'), registration.counted_credit, term?.max_credit)}
+            {' · '}
+            {load(t('ECTS'), registration.counted_ects, term?.max_ects)}
+            {hasRetake && ` (${t('retakes not counted')})`}
+          </p>
         </div>
         {registration.status === 'SUBMITTED' && (
           <div className="row">
@@ -38,12 +51,23 @@ function RegistrationForm({ registration }) {
       </div>
 
       <DataTable
-        headers={[t('Course'), t('Section'), t('Notes')]}
-        rows={registration.items.map(item => [
-          item.section.course.code,
-          item.section.number,
-          itemNotes(item)
-        ])}
+        headers={[
+          t('Course'), t('Course type'), t('Credits'), t('ECTS'), t('Section'),
+          t('Instructor'), t('Meetings'), t('Warnings')
+        ]}
+        rows={registration.items.map(item => {
+          const { course, number, instructor } = item.section;
+          return [
+            `${course.code} · ${course.name}`,
+            human(course.kind),
+            course.credit,
+            course.ects,
+            number,
+            person(instructor),
+            meetingText(item.section) || t('Meeting times have not been set.'),
+            itemNotes(item) || '—'
+          ];
+        })}
       />
 
       {registration.advisor_note && <p className="notice">{registration.advisor_note}</p>}
