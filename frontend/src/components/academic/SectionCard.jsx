@@ -1,16 +1,12 @@
 import { t, useLanguage } from '../../i18n/language.js';
 import Icon from '../layout/Icon.jsx';
 import { ListRow } from '../ui/basic.jsx';
-import { dayNames, human, person } from '../../utils/format.js';
+import { human, meetingText, person } from '../../utils/format.js';
 
 /** Course section summary on one line: course, instructor, seats and meeting times. */
 export default function SectionCard({ section, children }) {
   useLanguage();
-  const meetings = section.meeting_times.map(meeting =>
-    `${t(dayNames[meeting.weekday])} ` +
-    `${meeting.start_time.slice(0, 5)}–${meeting.end_time.slice(0, 5)}` +
-    (meeting.room ? ' · ' + meeting.room : '')
-  ).join(' · ');
+  const meetings = meetingText(section);
   const free = Math.max(0, section.quota - section.seats_taken);
 
   return (
