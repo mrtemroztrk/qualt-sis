@@ -3,9 +3,10 @@ import ActionButton from '../../components/ui/ActionButton.jsx';
 import Paged from '../../components/ui/Paged.jsx';
 import TermGate from '../../components/academic/TermGate.jsx';
 import Icon from '../../components/layout/Icon.jsx';
-import { Badge, Card, DataTable, ListRow, PageHead } from '../../components/ui/basic.jsx';
+import { Badge, Card, DataTable, ListRow, PageHead, Tabs } from '../../components/ui/basic.jsx';
 import { F } from '../../components/forms/fields.js';
 import { request } from '../../api/client.js';
+import { useRemembered } from '../../context/AppStateContext.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
 import { itemNotes, person } from '../../utils/format.js';
 
@@ -50,14 +51,31 @@ function RegistrationForm({ registration }) {
   );
 }
 
+// The forms that wait for a decision come first; the others are one click away.
+const FORM_FILTERS = [['SUBMITTED', 'Pending'], ['APPROVED', 'Approved'], ['RETURNED', 'Returned'], ['ALL', 'All']];
+
 export default function Advisor() {
   useLanguage();
+  const [status, setStatus] = useRemembered('advisorFormStatus', 'SUBMITTED');
   return (
     <>
       <PageHead title={t("Advisor review")} subtitle={t("Review course selections from your assigned students.")} />
       <TermGate>
         {(term, termQuery) => (
           <div key={term}>
+            <Card title={t("Registration forms")}>
+              <Tabs
+                items={FORM_FILTERS.map(([value, label]) => [value, t(label)])}
+                selected={status}
+                onChange={setStatus}
+              />
+              <Paged
+                path={'/api/registration/advisor/' + termQuery + (status === 'ALL' ? '' : '&status=' + status)}
+                itemsClassName="stack"
+                render={registration => <RegistrationForm registration={registration} />}
+              />
+            </Card>
+
             <Card title={t("Your advisees")}>
               <Paged
                 path={'/api/registration/advisor/students/' + termQuery}
@@ -72,14 +90,6 @@ export default function Advisor() {
                     meta={`${student.student_no || '—'}${t(" · Year ")}${student.class_year ?? '—'}`}
                   />
                 )}
-              />
-            </Card>
-
-            <Card title={t("Registration forms")}>
-              <Paged
-                path={'/api/registration/advisor/' + termQuery}
-                itemsClassName="stack"
-                render={registration => <RegistrationForm registration={registration} />}
               />
             </Card>
           </div>
