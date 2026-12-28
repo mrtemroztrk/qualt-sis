@@ -13,7 +13,7 @@ import { useRemembered } from '../../context/AppStateContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialog } from '../../context/DialogContext.jsx';
 import useLoad from '../../hooks/useLoad.js';
-import { human, gradeStudentName } from '../../utils/format.js';
+import { human, gradeStudentName, person } from '../../utils/format.js';
 
 const learningOutcomeFields = () => [
   F('code', t('Code'), 'text', { max: 16 }),
@@ -313,22 +313,63 @@ export function SectionMatrix({ sectionId, managed = false, onBack }) {
   );
 }
 
+// Same names as the Automation Center's progress page: [label, badge class].
+const PROGRESS = {
+  on_track: ['On track', 'success'],
+  watch: ['Watch', 'warning'],
+  risk: ['At risk', 'danger'],
+  insufficient: ['More evidence needed', '']
+};
+
+/** One program outcome: its score on a bar with the target marked, and the courses behind it. */
+function OutcomeScore({ outcome, target }) {
+  useLanguage();
+  const [label, tone] = PROGRESS[outcome.status] || PROGRESS.insufficient;
+  // Cut, not rounded: 69.96 must not read as 70 next to "below target".
+  const score = outcome.score == null ? null : Math.floor(Number(outcome.score) * 10) / 10;
+  return (
+    <section className="outcome-score">
+      <span className="code-chip">{outcome.code}</span>
+      <div>
+        <div className="outcome-title">
+          <h2>{outcome.title}</h2>
+          <span className={('badge ' + tone).trim()}>{t(label)}</span>
+        </div>
+        {score != null && (
+          <div className={('score-bar ' + tone).trim()} role="img"
+            aria-label={`${t('Score: ')}${score} · ${t('Target')} ${target}`}>
+            <span style={{ width: score + '%' }} />
+            <i style={{ left: target + '%' }} />
+          </div>
+        )}
+        <p className="outcome-courses">{outcome.courses?.length ? outcome.courses.join(' · ') : t('No score yet.')}</p>
+      </div>
+      <strong className="score-number" title={outcome.score ?? ''}>{score == null ? '—' : score.toFixed(1)}</strong>
+    </section>
+  );
+}
+
 /** Program outcome scores of one student. */
 export function LearningProfile({ profile }) {
   useLanguage();
+  const { student, target, program_outcomes: outcomes } = profile;
+  const reached = outcomes.filter(outcome => outcome.status === 'on_track').length;
   return (
     <>
-      <p className="muted">
-        {`${profile.student.student_no || t('Student')}${t(" - Department ")}${profile.student.department || '-'}`}
-      </p>
-      {profile.program_outcomes.map(outcome => (
-        <Card key={outcome.id ?? outcome.code} title={`${outcome.code} - ${outcome.title}`}>
-          <p>{outcome.score == null ? t('No score yet.') : `${t("Score: ")}${outcome.score}`}</p>
-          {outcome.courses?.length > 0 && (
-            <DataTable headers={[t('Contributing course')]} rows={outcome.courses.map(course => [course])} />
-          )}
-        </Card>
-      ))}
+      <div className="outcome-summary">
+        <div>
+          <strong>{person(student)}</strong>
+          <p className="muted">{[student.student_no, student.department_name].filter(Boolean).join(' · ')}</p>
+        </div>
+        {outcomes.length > 0 && (
+          <p className="muted">{`${t('On track')}: ${reached} / ${outcomes.length} · ${t('Target')}: ${target}`}</p>
+        )}
+      </div>
+      {outcomes.length ? (
+        <div className="outcome-scores">
+          {outcomes.map(outcome => <OutcomeScore key={outcome.id} outcome={outcome} target={target} />)}
+        </div>
+      ) : <Empty />}
     </>
   );
 }

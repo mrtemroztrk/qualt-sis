@@ -18,6 +18,8 @@
   --success-bg: #ecfdf3;
   --error: #b42318;
   --error-bg: #fef3f2;
+  --warning: #92600a;
+  --warning-bg: #fdf5e2;
   --radius: 10px;
 }
 
@@ -37,6 +39,8 @@ body.dark-mode {
   --success-bg: #14251c;
   --error: #ffb4ab;
   --error-bg: #2a1716;
+  --warning: #f5c26b;
+  --warning-bg: #2b2212;
 }
 
 body { background: var(--bg); color: var(--text); font-size: 14px }
@@ -241,6 +245,27 @@ body { background: var(--bg); color: var(--text); font-size: 14px }
 #app .list-row.is-inactive h2, #app .list-row.is-inactive .code-chip { color: var(--muted) }
 #app .outcome-group + .outcome-group { margin-top: 26px }
 #app .outcome-group > h2 { margin: 0 0 10px }
+/* A student's outcome scores: on a page (#app) and in the head's dialog, which is outside #app. */
+:is(#app, dialog) .outcome-summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px; margin-bottom: 14px }
+:is(#app, dialog) .outcome-summary p { margin: 2px 0 0 }
+:is(#app, dialog) .outcome-scores { display: block; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface) }
+:is(#app, dialog) .outcome-score { display: grid; grid-template-columns: 48px minmax(0, 1fr) 60px; gap: 14px; align-items: center; padding: 14px 16px }
+:is(#app, dialog) .outcome-score + .outcome-score { border-top: 1px solid var(--border) }
+:is(#app, dialog) .outcome-score .code-chip { display: block; padding: 8px 0; border-radius: var(--radius); background: var(--soft); color: var(--primary); font-size: 12px; font-weight: 650; text-align: center }
+:is(#app, dialog) .outcome-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px }
+:is(#app, dialog) .outcome-title h2 { margin: 0; font-size: 15px; line-height: 1.4 }
+:is(#app, dialog) .outcome-courses { margin: 0; color: var(--muted); font-size: 13px }
+:is(#app, dialog) .score-number { font-size: 22px; text-align: right }
+:is(#app, dialog) .outcome-score .badge { border-color: transparent }
+:is(#app, dialog) .outcome-score .badge.success { background: var(--success-bg); color: var(--success) }
+:is(#app, dialog) .outcome-score .badge.warning { background: var(--warning-bg); color: var(--warning) }
+:is(#app, dialog) .outcome-score .badge.danger { background: var(--error-bg); color: var(--error) }
+:is(#app, dialog) .score-bar { position: relative; height: 8px; margin: 10px 0 8px; border-radius: 4px; background: var(--border) }
+:is(#app, dialog) .score-bar > span { display: block; height: 100%; max-width: 100%; border-radius: 4px; background: var(--primary) }
+:is(#app, dialog) .score-bar.success > span { background: var(--success) }
+:is(#app, dialog) .score-bar.warning > span { background: var(--warning) }
+:is(#app, dialog) .score-bar.danger > span { background: var(--error) }
+:is(#app, dialog) .score-bar > i { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text) }
 #app .list-extra svg { vertical-align: -2px; color: var(--muted) }
 
 /* Rows used in older two-column card grids keep a box of their own. */

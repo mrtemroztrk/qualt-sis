@@ -6,6 +6,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsHeadOrAdmin, IsStudent
+from automations.academic.early_warning.services import explain, status
+from automations.models import Policy
 from courses.models import Course
 from courses.serializers import SectionCatalogSerializer
 from courses.views import sections_with_details
@@ -304,6 +306,14 @@ class StudentProgramOutcomesView(APIView):
 
 
 def _profile(student):
+    # The same limits and wording as the Automation Center, so the two pages agree.
+    policy = Policy.objects.filter(department_id=student.department_id).first() or Policy()
+    evidence = explain(student)
+
+    def state(row):
+        assessments = {part["id"] for part in evidence.get(row["id"], [])}
+        return status(row["score"], len(assessments), policy)
+
     return {
         "student": {
             "id": student.pk,
@@ -311,9 +321,11 @@ def _profile(student):
             "first_name": student.first_name,
             "last_name": student.last_name,
             "department": student.department_id,
+            "department_name": student.department.name if student.department else None,
         },
+        "target": policy.target,
         "program_outcomes": [
-            {**row, "score": _decimal(row["score"])} for row in scoring.program_outcome_profile(student)
+            {**row, "score": _decimal(row["score"]), "status": state(row)} for row in scoring.program_outcome_profile(student)
         ],
     }
 
