@@ -871,5 +871,6 @@
   "Data changed. Please refresh the page.": "Veriler değişti. Lütfen sayfayı yenileyin.",
   "at most": "en fazla",
   "retakes not counted": "alttan alınan dersler hariç",
-  "Warnings": "Uyarılar"
+  "Warnings": "Uyarılar",
+  "Target": "Hedef"
 }

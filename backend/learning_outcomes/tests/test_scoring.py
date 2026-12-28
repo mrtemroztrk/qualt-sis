@@ -127,6 +127,9 @@ class ScoreViewTests(ScoreWorld, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["student"]["id"], self.student.pk)
         self.assertEqual(response.data["program_outcomes"][0]["score"], "84.95")
+        self.assertEqual(response.data["student"]["department_name"], self.student.department.name)
+        self.assertEqual(response.data["target"], 70)
+        self.assertIn(response.data["program_outcomes"][0]["status"], ("on_track", "insufficient"))
         self.assertEqual(self.client_for(self.admin).get(url).status_code, 200)
         self.assertEqual(self.client_for(self.other_head).get(url).status_code, 404)
         for user in (self.advisor, self.student):
